@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: Car price model API
+  version: 0.3.0
+  description: |
+    One call: the app sends one car in one country, the model returns a price.
+
+    Input and output fields come from the model owner. The address (/estimate),
+    error handling, and fuel and transmission values other than "petrol" and
+    "automatic" are only proposed.
+servers:
+  - url: http://localhost:8000
+    description: Local development
+
+paths:
+  /estimate:
+    post:
+      operationId: estimatePrice
+      summary: Price one car in one country
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EstimateRequest" }
+            example:
+              make: volkswagen
+              model_group: golf
+              reg_year: 2020
+              mileage_km: 60000
+              fuel: petrol
+              transmission: automatic
+              power_hp: 150
+              seller_country: DE
+      responses:
+        "200":
+          description: Price estimate
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Estimate" }
+              example:
+                low: 17730.0
+                mid: 19940.0
+                high: 22510.0
+                currency: EUR
+                confidence: high
+                confidence_reason: "based on 34,445 similar-model listings; range is ±12%"
+                explanation:
+                  - { feature: Age, value: "6", effect_percent: -10.8 }
+                  - { feature: Model, value: golf, effect_percent: -9.0 }
+                  - { feature: Gearbox, value: automatic, effect_percent: 5.1 }
+                  - { feature: Country, value: DE, effect_percent: -3.4 }
+                explanation_baseline: compared with an average car in the data
+        default:
+          description: Any other status means "no estimate". Handling of unknown cars is not decided yet.
+
+components:
+  schemas:
+    EstimateRequest:
+      type: object
+      required: [make, model_group, reg_year, mileage_km, fuel, transmission, power_hp, seller_country]
+      properties:
+        make: { type: string }
+        model_group: { type: string }
+        reg_year: { type: integer }
+        mileage_km: { type: integer, minimum: 0 }
+        fuel:
+          type: string
+          enum:
+            - petrol
+            - diesel
+            - hybrid_petrol
+            - hybrid_diesel
+            - plugin_hybrid_petrol
+            - plugin_hybrid_diesel
+            - electric
+            - other
+        transmission: { type: string, enum: [automatic, manual] }
+        power_hp: { type: integer, minimum: 1 }
+        seller_country: { type: string, pattern: "^[A-Z]{2}$" }
+
+    Estimate:
+      type: object
+      required:
+        [low, mid, high, currency, confidence, confidence_reason, explanation, explanation_baseline]
+      properties:
+        low: { type: number }
+        mid: { type: number }
+        high: { type: number }
+        currency: { type: string, const: EUR }
+        confidence:
+          type: string
+          enum: [low, mid, high]
+        confidence_reason: { type: string }
+        explanation:
+          type: array
+          items:
+            type: object
+            required: [feature, value, effect_percent]
+            properties:
+              feature: { type: string }
+              value: { type: string }
+              effect_percent: { type: number }
+        explanation_baseline: { type: string }

@@ -1,0 +1,213 @@
+/* One stylesheet for the whole app. Colours and sizes are the variables below: change them here. */
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --text: #14202b;
+  --text-2: #5b6670;
+  --text-3: #8a939b;
+  --line: #e6e9ed;
+  --primary: #1f5fae;
+  --primary-soft: #e8f0fa;
+  --green: #1c7c4d;
+  --green-soft: #e3f3ea;
+  --yellow: #7a5200;
+  --yellow-soft: #fff3d6;
+  --yellow-line: #f0cf72;
+  --red: #b3261e;
+  --red-soft: #fde6e4;
+  --grey-soft: #eef0f2;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(20, 32, 43, 0.08), 0 0 0 1px rgba(20, 32, 43, 0.04);
+  font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 0.5rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.5rem; margin: 0.75rem 0 0.75rem; }
+h3 { font-size: 1.05rem; margin: 0 0 0.75rem; }
+p { margin: 0.25rem 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+.header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.header-inner { display: flex; align-items: center; gap: 2rem; padding: 0.9rem 2.75rem; }
+.logo { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
+.logo-mark { display: grid; place-items: center; width: 30px; height: 30px; background: var(--primary); color: #fff; border-radius: 8px; font-size: 0.8rem; }
+.nav { display: flex; gap: 1.75rem; flex: 1; }
+.nav-link { background: none; border: 0; padding: 0; color: var(--text-2); cursor: pointer; }
+.mode { display: flex; gap: 0.5rem; align-items: center; background: var(--primary-soft); color: var(--text-2); padding: 0.3rem 0.85rem; border-radius: 999px; font-size: 0.85rem; }
+.mode strong, .mode a { color: var(--primary); font-weight: 600; }
+.mode a { text-decoration: none; }
+
+/* ---------- Page layout ---------- */
+.page { padding: 2.5rem 0 4rem; }
+.container { max-width: 1180px; margin: 0 auto; padding-left: 2rem; padding-right: 2rem; }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.stack { display: grid; gap: 1.25rem; }
+.lead-left { color: var(--text-2); font-size: 1.05rem; margin: 0 0 1.5rem; }
+.muted { color: var(--text-2); font-size: 0.85rem; }
+.muted-lg { color: var(--text-2); font-size: 1rem; }
+.block { display: block; }
+.footnote { color: var(--text-3); font-size: 0.85rem; margin-top: 1.25rem; }
+.center { text-align: center; }
+.good { color: var(--green); }
+.bad { color: var(--red); }
+.title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.title-row > div:first-child { flex: 1 1 320px; min-width: 0; }
+.title-row h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
+.summary-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+
+/* ---------- Landing ---------- */
+.landing { text-align: center; padding-top: 4rem; }
+.eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text-2); font-size: 0.85rem; font-weight: 600; }
+.eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+.hero { font-size: 3rem; max-width: 900px; margin: 1.25rem auto; }
+.lead { color: var(--text-2); font-size: 1.2rem; max-width: 720px; margin: 0 auto 2.5rem; }
+.persona-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 400px)); gap: 1.5rem; justify-content: center; text-align: left; padding: 0 1.5rem; }
+.persona { display: flex; flex-direction: column; gap: 0.75rem; }
+.persona h2 { margin: 0.25rem 0 0; font-size: 1.4rem; }
+.persona ul { color: var(--text-2); display: grid; gap: 0.4rem; padding-left: 1rem; margin-bottom: 0.5rem; }
+.persona li { list-style: disc; }
+.persona-selected { box-shadow: 0 0 0 2px var(--primary); }
+
+/* ---------- Card, notice ---------- */
+.card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.5rem; }
+.card-small { padding: 1.25rem; }
+.card-footer { border-top: 1px solid var(--line); margin: 1.5rem 0 0; padding-top: 1rem; color: var(--text-2); font-size: 0.85rem; }
+.notice { border-radius: 10px; padding: 0.9rem 1.1rem; margin-bottom: 1.25rem; font-size: 0.9rem; }
+.stack .notice, .grid-2 > div > .notice { margin-bottom: 0; }
+.notice strong { display: block; }
+.notice-yellow { background: var(--yellow-soft); border: 1px solid var(--yellow-line); color: var(--yellow); }
+.notice-yellow p { color: #4a3300; }
+.notice-blue { background: var(--primary-soft); color: var(--primary); }
+.notice-blue p { color: var(--text); }
+.notice-green { background: var(--green-soft); color: var(--green); }
+.notice-green p { color: var(--text); }
+
+/* ---------- Buttons ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.65rem 1.25rem; border-radius: 8px; border: 1.5px solid var(--primary); background: var(--surface); color: var(--primary); font-weight: 600; font-size: 0.95rem; text-decoration: none; cursor: pointer; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-link { border-color: transparent; background: none; padding-left: 0.5rem; padding-right: 0.5rem; }
+.btn-block { display: flex; width: 100%; margin-top: 0.6rem; }
+.btn-small { padding: 0.35rem 1.1rem; }
+.btn-tiny { padding: 0; font-size: 0.8rem; }
+.actions { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+.actions-top { margin-top: 0; }
+.found { margin-left: auto; font-weight: 600; font-size: 0.9rem; }
+
+/* ---------- Badges ---------- */
+.badges { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-green { background: var(--green-soft); color: var(--green); }
+.badge-blue { background: var(--primary-soft); color: var(--primary); }
+.badge-yellow { background: var(--yellow-soft); color: var(--yellow); }
+.badge-red { background: var(--red-soft); color: var(--red); }
+.badge-grey { background: var(--grey-soft); color: var(--text-2); }
+
+/* ---------- Stepper ---------- */
+.stepper { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; font-size: 0.9rem; color: var(--text-2); flex-wrap: wrap; }
+.step { display: flex; align-items: center; gap: 0.6rem; }
+.step:not(:last-child)::after { content: ''; width: 40px; height: 1px; background: #cdd3d9; margin-left: 0.4rem; }
+.step-circle { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #cdd3d9; background: var(--surface); font-size: 0.75rem; font-weight: 600; }
+.step-current { color: var(--text); font-weight: 600; }
+.step-current .step-circle { background: var(--primary); border-color: var(--primary); color: #fff; }
+.step-done .step-circle { border-color: var(--green); color: var(--green); font-size: 0.65rem; }
+
+/* ---------- Forms ---------- */
+.label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-2); margin-bottom: 0.35rem; }
+.input, .textarea { width: 100%; padding: 0.65rem 0.85rem; border: 1px solid #d3d8de; border-radius: 8px; background: var(--surface); }
+.textarea { border: 2px solid var(--primary); line-height: 1.7; resize: vertical; }
+.input-wrap { position: relative; }
+.input-wrap .input { padding-right: 3.2rem; }
+.unit { position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--text-2); font-size: 0.85rem; }
+.input-small { width: 96px; padding: 0.4rem 0.6rem; text-align: left; }
+.hint { color: var(--text-3); font-size: 0.8rem; margin: 0.6rem 0 0; }
+.form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 2rem; }
+.field-note { color: var(--green); font-size: 0.75rem; margin: 0.35rem 0 0; }
+.field-warn .input { background: var(--yellow-soft); border-color: var(--yellow-line); border-width: 2px; }
+.field-warn .field-note { color: var(--yellow); font-weight: 600; }
+
+/* ---------- Lists in cards ---------- */
+.plain-list { display: grid; gap: 0.75rem; color: var(--text-2); font-size: 0.9rem; counter-reset: n; }
+.plain-list li { counter-increment: n; }
+.plain-list li::before { content: counter(n) '. '; }
+
+.similar li { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.similar li:first-child { border-top: 0; padding-top: 0; }
+.similar span { display: block; }
+
+.settings li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.settings li:first-child { border-top: 0; padding-top: 0; }
+.settings-value { display: flex; align-items: center; gap: 0.75rem; text-align: right; }
+
+/* ---------- Price result ---------- */
+.result-title { font-size: 1.75rem; margin-bottom: 0.75rem; }
+.range { margin: 2.75rem 0 0.5rem; }
+.range-track { position: relative; height: 8px; background: var(--grey-soft); border-radius: 999px; }
+.range-fair { position: absolute; top: 0; height: 100%; background: var(--primary); border-radius: 999px; }
+.range-estimate { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--text); }
+.range-estimate span { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.range-asking { position: absolute; top: -3px; width: 14px; height: 14px; margin-left: -7px; background: var(--green); border-radius: 50%; }
+.range-asking span { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); font-size: 0.8rem; font-weight: 600; color: var(--green); white-space: nowrap; }
+.range-labels { position: relative; height: 1.25rem; margin-top: 1.75rem; font-size: 0.8rem; color: var(--text-2); }
+.range-labels span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+.factors { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.factors li { display: grid; grid-template-columns: 1fr 160px 3.5rem; align-items: center; gap: 1rem; }
+.factor-bar-wrap { display: flex; justify-content: flex-end; }
+.factor-bar { display: block; height: 7px; border-radius: 999px; }
+.factor-bad { background: var(--red); }
+.factor-good { background: var(--green); }
+.factors strong { text-align: right; }
+.feedback { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
+.feedback .muted { margin-right: auto; }
+
+/* ---------- Cost page ---------- */
+.cost-card { padding: 0.5rem 1.5rem 1.5rem; }
+.cost-list li { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.cost-list li:first-child { border-top: 0; }
+.cost-amount { display: flex; align-items: center; gap: 1rem; white-space: nowrap; }
+.total { display: flex; justify-content: space-between; align-items: center; background: var(--primary-soft); border-radius: 10px; padding: 1.1rem 1.25rem; }
+.total-amount { color: var(--primary); font-size: 1.4rem; }
+.savings { margin: 1rem 0 0; }
+.savings-title { font-size: 1.25rem; }
+
+/* ---------- Country ranking (buyer) ---------- */
+.rank-card { padding: 0 1.25rem; margin-bottom: 1.25rem; }
+.rank li { display: grid; grid-template-columns: 2rem 190px 1fr 140px 150px; align-items: center; gap: 1rem; padding: 0.85rem 0; border-top: 1px solid var(--line); }
+.rank li:first-child { border-top: 0; }
+.rank-n { color: var(--text-3); font-weight: 600; font-size: 1.1rem; }
+.rank-first .rank-n { color: var(--green); }
+.rank-name span { display: block; }
+.rank-bar-wrap { display: block; }
+.rank-bar { display: block; height: 10px; border-radius: 999px; background: #8aa9d6; }
+.rank-first .rank-bar { background: var(--green); }
+.rank-total { text-align: right; }
+.rank-total span { display: block; font-size: 0.8rem; }
+
+/* ---------- Tables (dealer) ---------- */
+.table-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th { text-align: left; font-size: 0.78rem; font-weight: 500; color: var(--text-2); padding: 1rem 0.7rem 0.6rem; white-space: nowrap; }
+.table td { padding: 0.8rem 0.7rem; border-top: 1px solid var(--line); white-space: nowrap; }
+.table .num { text-align: right; }
+.row-best td { background: var(--green-soft); }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 900px) {
+  .header-inner { flex-wrap: wrap; gap: 0.75rem 1.5rem; padding: 0.9rem 1.25rem; }
+  .nav { order: 3; flex-basis: 100%; gap: 1.25rem; }
+  .grid-2, .persona-cards { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .hero { font-size: 2.1rem; }
+  .rank li { grid-template-columns: 1.5rem 1fr auto; }
+  .rank-bar-wrap { display: none; }
+  .rank li > .badge { grid-column: 2; justify-self: start; }
+  .factors li { grid-template-columns: 1fr 90px 3rem; }
+}

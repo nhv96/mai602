@@ -1,0 +1,36 @@
+services:
+  # Development server with live reload: http://localhost:5173
+  web:
+    build: { context: ., target: dev }
+    ports: ["127.0.0.1:5173:5173"]
+    environment:
+      # Empty means "use the mock model".
+      VITE_MODEL_API_URL: ${VITE_MODEL_API_URL:-}
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+  test:
+    profiles: [test]
+    build: { context: ., target: dev }
+    command: sh -c "npm run typecheck && npm test"
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+  # Production build served by nginx: http://localhost:8080
+  preview:
+    profiles: [preview, e2e]
+    build:
+      context: .
+      target: preview
+      args:
+        VITE_MODEL_API_URL: ${VITE_MODEL_API_URL:-}
+    ports: ["127.0.0.1:8080:80"]
+
+  e2e:
+    profiles: [e2e]
+    build: { context: ., target: e2e }
+    depends_on: [preview]
+    environment:
+      BASE_URL: http://preview
