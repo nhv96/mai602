@@ -10,6 +10,15 @@ Labels used in this document:
 
 Open questions are collected in [section 13](#13-open-questions).
 
+> **UI revamp 2026-12-21.** The screens were redrawn (images in `ui_design/20261221/`) and built as a static prototype under the name **autocompAIr**. Where this document disagrees with those images, the images win. What changed:
+>
+> - "Find cars" and price curves are gone. The journey is now: landing → paste ad text → reading → check details → price result → cost to Sweden → compare countries (private buyer, with an import checklist), and paste several ads → results table → ad detail → compare countries (car dealer, with a watchlist).
+> - Both modes read the car from **pasted ad text** (a pasted link shows an error; "Enter details manually" opens an empty form). Dealers can paste many ads at once.
+> - New pages: *How it works*, and the "We can't estimate this car yet" error (route `/buyer/no-estimate`).
+> - Pop-up cards (toasts) confirm "mark as checked", "report a wrong value" and the Yes/No answer. Buttons that are not built show "Not part of this prototype".
+> - Everything is static text in `src/data.ts`; nothing is calculated and there is no backend call.
+
+
 ## 1. What the app does
 
 It helps people in Sweden import a used car from another European country, and answers:
