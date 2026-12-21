@@ -77,6 +77,24 @@ docker compose up --build --renew-anon-volumes web             # after changing 
 
 ## Connect the real model
 
+The ad reader (paste an ad, get the car fields) works best with **Ollama installed on your computer**
+(not in Docker). Install it from ollama.com, then pull the model once:
+
+```bash
+ollama pull llama3.2:3b
+```
+
+The model container finds it at `http://host.docker.internal:11434`. Without Ollama the app still works,
+but the ad reader falls back to simple text rules and misses fields more often.
+
+- **Windows / Mac (Docker Desktop):** nothing more to do.
+- **Linux:** Ollama listens on `127.0.0.1` only, which the container cannot reach. Make it listen on all
+  interfaces: `sudo systemctl edit ollama`, add `Environment="OLLAMA_HOST=0.0.0.0"` under `[Service]`,
+  then `sudo systemctl restart ollama`. If you use the `ufw` firewall, let Docker's address range reach
+  Ollama, otherwise the container times out: `sudo ufw allow from 172.16.0.0/12 to any port 11434 proto tcp`.
+  Keep port 11434 closed to other machines.
+- **Other address or model:** set `OLLAMA_URL` or `OLLAMA_MODEL` in your shell before `make model`.
+
 The price model's code is in `model/` (see `model/README.md`). Its trained files are **not in git**
 (about 80 MB): `model/models/` and `model/data/` are in `.gitignore`. Everybody puts their own copy there:
 

@@ -67,7 +67,8 @@ SCHEMA = {
         "seller_country": {"type": ["string", "null"], "enum": COUNTRIES + [None]},
         "accident_free": {"type": ["boolean", "null"]},
     },
-    "required": ["make", "model", "first_registration", "mileage_km", "price"],
+    "required": ["make", "model", "first_registration", "mileage_km", "price",
+                 "power_value", "power_unit", "fuel", "transmission"],
 }
 
 PROMPT = """You extract facts from a used-car advertisement. The ad can be in German, Dutch,
@@ -80,6 +81,8 @@ Rules:
   immatricolazione, mise en circulation, matriculación).
 - mileage_km: number only, in km (Kilometerstand, kilometerstand, chilometraggio, kilométrage).
 - power_value + power_unit: as written in the ad (kW or hp; PS/CV/pk count as hp).
+- fuel: as written in the ad (petrol/Benzin, diesel/TDI/CDI, hybrid, plug-in hybrid, electric/Elektro, gas/LPG).
+- transmission: as written in the ad (automatic/Automatik/automaat/DSG, manual/Schaltgetriebe/handgeschakeld).
 - price: the asking price as a number, currency EUR or CHF.
 - seller_country: ISO code (DE, NL, IT, AT, BE, CH, ES, FR) only if the ad clearly shows it
   (country name, city, phone prefix such as +49), otherwise null.
