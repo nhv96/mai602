@@ -21,6 +21,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Values the model knows (for the form dropdowns) */
+        get: operations["getOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The price of the same car in each country, cheapest first
+         * @description Prices only. The app calculates the cost of bringing the car to Sweden itself.
+         */
+        post: operations["compareCountries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Real listings that look like this car */
+        post: operations["similarListings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extract-ad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pasted ad text to car fields */
+        post: operations["extractAd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -30,11 +101,18 @@ export interface components {
             model_group: string;
             reg_year: number;
             mileage_km: number;
-            /** @enum {string} */
-            fuel: "petrol" | "diesel" | "hybrid_petrol" | "hybrid_diesel" | "plugin_hybrid_petrol" | "plugin_hybrid_diesel" | "electric" | "other";
-            /** @enum {string} */
-            transmission: "automatic" | "manual";
-            power_hp: number;
+            /**
+             * @description Optional. Values the model knows (also listed by /options). Leaving it out lowers the confidence.
+             * @enum {string}
+             */
+            fuel?: "petrol" | "diesel" | "hybrid" | "plug-in hybrid" | "electric" | "gas" | "other";
+            /**
+             * @description Optional.
+             * @enum {string}
+             */
+            transmission?: "automatic" | "manual" | "semi-automatic";
+            /** @description Optional. */
+            power_hp?: number;
             seller_country: string;
         };
         Estimate: {
@@ -44,14 +122,82 @@ export interface components {
             /** @constant */
             currency: "EUR";
             /** @enum {string} */
-            confidence: "low" | "mid" | "high";
+            confidence: "low" | "medium" | "high";
             confidence_reason: string;
             explanation: {
                 feature: string;
-                value: string;
+                /** @description null when the detail was not given, e.g. no power entered. */
+                value: string | null;
                 effect_percent: number;
             }[];
             explanation_baseline: string;
+        };
+        Car: {
+            make: string;
+            model_group: string;
+            reg_year?: number;
+            mileage_km?: number;
+            fuel?: string;
+            transmission?: string;
+            power_hp?: number;
+            body_type?: string;
+            /** @enum {integer} */
+            accident_free?: 0 | 1;
+            seller_country?: string;
+        };
+        /** @description Known values per field. Extra fields may appear. */
+        Options: {
+            [key: string]: string[];
+        };
+        CompareRequest: {
+            car: components["schemas"]["Car"];
+        };
+        CountryRow: {
+            country: string;
+            low: number;
+            mid: number;
+            high: number;
+            /** @constant */
+            currency: "EUR";
+            /** @enum {string} */
+            confidence: "low" | "medium" | "high";
+            confidence_reason: string;
+        };
+        SimilarRequest: {
+            car: components["schemas"]["Car"];
+            /** @default 5 */
+            k: number;
+        };
+        SimilarListing: {
+            make: string;
+            model_group: string;
+            version?: string | null;
+            reg_year?: number;
+            age_years?: number;
+            mileage_km?: number;
+            fuel?: string;
+            seller_country?: string;
+            price_eur: number;
+        };
+        AdText: {
+            text: string;
+            /**
+             * @description true uses Ollama when it runs next to the service; otherwise text rules.
+             * @default true
+             */
+            use_llm: boolean;
+        };
+        ExtractedAd: {
+            car: components["schemas"]["Car"];
+            asking_price?: number | null;
+            /** @description Things the user should look at, in English (e.g. "power (converted 110 kW to 150 hp)"). */
+            check: string[];
+            /** @description Fields the text did not contain. The user must fill these in. */
+            missing: string[];
+            /** @description "llm" or "regex" */
+            method: string;
+        } & {
+            [key: string]: unknown;
         };
     };
     responses: never;
@@ -129,12 +275,143 @@ export interface operations {
                     "application/json": components["schemas"]["Estimate"];
                 };
             };
-            /** @description Any other status means "no estimate". Handling of unknown cars is not decided yet. */
+            /** @description Any other status means "no estimate". */
             default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Known values per field, lower case */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "make": [
+                     *         "audi",
+                     *         "bmw",
+                     *         "volkswagen",
+                     *         "volvo"
+                     *       ],
+                     *       "model_group": [
+                     *         "golf",
+                     *         "passat",
+                     *         "v60"
+                     *       ],
+                     *       "fuel": [
+                     *         "petrol",
+                     *         "diesel",
+                     *         "electric"
+                     *       ],
+                     *       "transmission": [
+                     *         "automatic",
+                     *         "manual"
+                     *       ],
+                     *       "body_type": [
+                     *         "estate",
+                     *         "hatchback",
+                     *         "suv"
+                     *       ],
+                     *       "seller_country": [
+                     *         "AT",
+                     *         "BE",
+                     *         "CH",
+                     *         "DE",
+                     *         "ES",
+                     *         "FR",
+                     *         "IT",
+                     *         "NL"
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Options"];
+                };
+            };
+        };
+    };
+    compareCountries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareRequest"];
+            };
+        };
+        responses: {
+            /** @description One row per country, sorted by mid */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryRow"][];
+                };
+            };
+        };
+    };
+    similarListings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarRequest"];
+            };
+        };
+        responses: {
+            /** @description Up to k listings (empty list when none) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarListing"][];
+                };
+            };
+        };
+    };
+    extractAd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdText"];
+            };
+        };
+        responses: {
+            /** @description Car fields read from the text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractedAd"];
+                };
             };
         };
     };

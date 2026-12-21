@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { dealerAdsText } from '../../data'
 import { NotYet } from '../../ui/Toast'
+import { useCheck } from '../buyer/CheckProvider'
+import { splitAds } from './dealerCalc'
+import { useDealer } from './DealerProvider'
 
 export function DealerCheck() {
   const navigate = useNavigate()
-  const [text, setText] = useState(dealerAdsText)
+  const { settings, setSettings, checkAds } = useDealer()
+  const { assumptions } = useCheck()
+  const [text, setText] = useState('')
+  const count = splitAds(text).length
 
   return (
     <div className="page container">
@@ -17,9 +22,9 @@ export function DealerCheck() {
           <section className="card">
             <label className="label" htmlFor="ads" style={{ display: 'none' }}>Ads</label>
             <textarea id="ads" className="textarea" style={{ minHeight: 190 }} value={text} onChange={(e) => setText(e.target.value)} />
-            {text.trim() && (
+            {count > 0 && (
               <div className="notice notice-green" style={{ marginTop: '0.9rem' }}>
-                ✓ 3 car ads found. 1 is from outside the EU (Switzerland).
+                ✓ {count} ad{count > 1 ? 's' : ''} found. We read the details when you check them.
               </div>
             )}
           </section>
@@ -30,20 +35,39 @@ export function DealerCheck() {
             <h3>Settings for this check</h3>
             <ul className="settings-list">
               <li>
-                <div>Buyer<span className="sub">Import VAT handled by your company</span></div>
-                <span className="val">VAT-registered</span>
+                <div>
+                  <label htmlFor="scheme">Buyer</label>
+                  <span className="sub">VAT-registered company: import VAT is handled by your company</span>
+                </div>
+                <span className="val">
+                  <select id="scheme" className="input" value={settings.scheme} onChange={(e) => setSettings({ ...settings, scheme: e.target.value as typeof settings.scheme })}>
+                    <option value="margin">Margin scheme (used cars)</option>
+                    <option value="deductible">Deductible VAT</option>
+                  </select>
+                </span>
               </li>
               <li>
-                <div>Transport<span className="sub">Or your own price list</span></div>
-                <span className="val"><NotYet className="link-btn">Edit</NotYet> Default rates</span>
+                <div>Transport<span className="sub">Example rates; change them per car on the detail page</span></div>
+                <span className="val">Example rates</span>
               </li>
               <li>
-                <div>Own costs per car<span className="sub">Preparation, warranty, admin</span></div>
-                <span className="val"><NotYet className="link-btn">Edit</NotYet> 8 000 kr</span>
+                <div><label htmlFor="own">Own costs per car</label><span className="sub">Preparation, warranty, admin</span></div>
+                <span className="val">
+                  <span className="input-wrap" style={{ width: '8rem' }}>
+                    <input
+                      id="own"
+                      className="input"
+                      inputMode="numeric"
+                      value={settings.ownCostsSek}
+                      onChange={(e) => setSettings({ ...settings, ownCostsSek: Number(e.target.value.replace(/\D/g, '')) })}
+                    />
+                    <span className="unit">kr</span>
+                  </span>
+                </span>
               </li>
               <li>
-                <div>Exchange rate<span className="sub">Today's rate</span></div>
-                <span className="val"><NotYet className="link-btn">Edit</NotYet> 1 € = 11.00 kr</span>
+                <div>Exchange rate<span className="sub">Fixed in this prototype</span></div>
+                <span className="val">1 € = {assumptions.sekPerEur.toFixed(2)} kr</span>
               </li>
             </ul>
           </section>
@@ -54,8 +78,16 @@ export function DealerCheck() {
       <div className="footer-bar" style={{ justifyContent: 'flex-end' }}>
         <div className="right">
           <NotYet className="btn">Upload list (.csv)</NotYet>
-          <button type="button" className="btn btn-primary" disabled={!text.trim()} onClick={() => navigate('/dealer/results')}>
-            Check 3 ads →
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={count === 0}
+            onClick={() => {
+              checkAds(text)
+              navigate('/dealer/results')
+            }}
+          >
+            {count > 1 ? `Check ${count} ads →` : 'Check ad →'}
           </button>
         </div>
       </div>

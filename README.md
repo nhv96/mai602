@@ -3,9 +3,10 @@
 A web app that helps people in Sweden import a used car from another European country.
 Course project and user-test prototype.
 
-**Current state: the screens are a static design (Dec 2026 revamp).** Every text and number is sample content in
-`src/data.ts`; nothing is calculated and no model is called. Buttons that have no page behind them do nothing.
-The old model-connected screens were removed; `src/domain` and `src/model` are kept for when the backend is added.
+**Current state (Dec 2026):** every screen is connected to the price model. They use the mock model, or the real one with
+`make model`. Only the import checklist (private buyer) is fixed text. The dealer's
+"Upload list (.csv)", "Paste resale prices" and "Export to Excel" buttons, and the settings links on the compare page, do nothing yet (they show a "not part of this
+prototype" note).
 
 Design: [docs/design-spec.md](docs/design-spec.md) · Model contract: [docs/model-api.yaml](docs/model-api.yaml)
 
@@ -18,7 +19,7 @@ Everything runs inside Docker, so you do **not** need Node.js, npm or any other 
 | **Docker** with **Docker Compose v2** | [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows, macOS, Linux) or Docker Engine + the `docker compose` plugin (Linux). Check with `docker compose version`. Docker must be **running**. |
 | **make** | Ships with macOS (Xcode command line tools) and most Linux (`sudo apt install make`). On Windows use WSL 2 (Docker Desktop's WSL integration on) or Git Bash with make installed. |
 | **git** | To clone the repository. |
-| **Free ports** | `5173` (dev server) and `8080` (production preview). |
+| **Free ports** | `5173` (dev server), `8080` (production preview) and `8000` (price model). |
 | **Disk and internet** | About 1 GB of disk and an internet connection for the first build (images and packages are downloaded once). |
 
 Tested with Docker 27 and Compose 2.29.
@@ -41,6 +42,7 @@ Run `make help` to see this list in the terminal.
 | Command | What it does |
 |---|---|
 | `make` (or `make up`) | Build and start the app with live reload, http://localhost:5173 |
+| `make model` | Start the app together with the real price model (needs `./model`, see below), model on http://localhost:8000 |
 | `make start` | Same, but in the background |
 | `make stop` | Stop everything |
 | `make logs` | Follow the app logs |
@@ -75,16 +77,28 @@ docker compose up --build --renew-anon-volumes web             # after changing 
 
 ## Connect the real model
 
-Set the model service's address. Empty means mock.
+The price model's code is in `model/` (see `model/README.md`). Its trained files are **not in git**
+(about 80 MB): `model/models/` and `model/data/` are in `.gitignore`. Everybody puts their own copy there:
 
-```bash
-VITE_MODEL_API_URL=http://localhost:8000 make
+```
+model/models/price_low.txt  price_mid.txt  price_high.txt  meta.json
+model/data/listings.parquet            (only for "similar ads")
 ```
 
-The service must:
+Then start the app and the model together:
 
-1. answer `POST /estimate` as described in `docs/model-api.yaml`
-2. allow requests from the website's address (CORS)
+```bash
+make model
+```
+
+The model runs in Docker at http://localhost:8000 (API docs at http://localhost:8000/docs); the app at
+http://localhost:5173 then uses it instead of the mock. Without the trained files plain `make` still works with the mock.
+
+To use a model that runs somewhere else: `VITE_MODEL_API_URL=http://host:8000 make`.
+
+The service must answer the endpoints in `docs/model-api.yaml` and allow requests from the website's address (CORS).
+The app asks `GET /options` first and shows the "no estimate" screen for makes, models, years or countries the model
+does not know (the service itself answers every car).
 
 **Find cars** also needs a file `public/price-table.json` with prices computed in advance
 (without it the screen says the table is not available):
@@ -107,9 +121,10 @@ The service must:
 |---|---|
 | `src/domain` | Landed cost, margin, flags, ranking, search. No screen code |
 | `src/model` | Model interface, mock, HTTP client, car list (not used by the screens now) |
+| `model` | The price model service (Python). Its trained files are not in git, see "Connect the real model" |
 | `src/pages` | One file per screen (`buyer/`, `dealer/`, `Landing.tsx`) |
 | `src/ui` | Shared parts: header, stepper, badges |
-| `src/data.ts` | All sample numbers and lists shown on the screens |
+| `src/data.ts` | The import checklist text and country names |
 | `src/styles.css` | The one stylesheet. Colours are the variables at the top |
 | `e2e` | Browser tests (none right now, the old ones tested the removed screens) |
 

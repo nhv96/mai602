@@ -1,46 +1,86 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { readingSteps } from '../../data'
+import { useModel } from '../../model/ModelProvider'
 import { Stepper } from '../../ui/parts'
+import { EMPTY_DRAFT, useCheck, type Draft } from './CheckProvider'
 
-// Pretends to read the ad: the fields are ticked one by one, then the next page opens.
+const text = (v: unknown) => (v === undefined || v === null ? '' : String(v))
+
+// Sends the pasted text to the model service, then opens the details page with what it found.
 export function BuyerReading() {
   const navigate = useNavigate()
-  const [done, setDone] = useState(0)
-  const total = readingSteps.length
+  const model = useModel()
+  const { adText, setDraft, setNotes } = useCheck()
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (done >= total) {
-      const t = setTimeout(() => navigate('/buyer/details'), 700)
-      return () => clearTimeout(t)
+    if (!adText.trim()) {
+      navigate('/buyer/paste', { replace: true })
+      return
     }
-    const t = setTimeout(() => setDone((d) => d + 1), 800)
-    return () => clearTimeout(t)
-  }, [done, total, navigate])
+    let alive = true
+    setFailed(false)
+    model.extractAd(adText).then((ad) => {
+      if (!alive) return
+      if (!ad) {
+        setFailed(true)
+        return
+      }
+      const c = ad.car
+      const draft: Draft = {
+        ...EMPTY_DRAFT,
+        make: text(c.make),
+        model_group: text(c.model_group),
+        reg_year: text(c.reg_year),
+        mileage_km: text(c.mileage_km),
+        seller_country: text(c.seller_country),
+        asking_price: text(ad.asking_price),
+        power_hp: text(c.power_hp),
+        fuel: text(c.fuel),
+        transmission: text(c.transmission),
+      }
+      setDraft(draft)
+      setNotes({ check: ad.check ?? [], missing: ad.missing ?? [] })
+      navigate('/buyer/details', { replace: true })
+    })
+    return () => {
+      alive = false
+    }
+  }, [adText, attempt, model, navigate, setDraft, setNotes])
 
   return (
     <div className="page container">
       <div style={{ maxWidth: 720, margin: '0 auto' }}>
         <Stepper current={1} />
         <section className="card reading-card" style={{ margin: 0, maxWidth: 440 }} aria-live="polite">
-          <h2>Reading the ad…</h2>
-          <p className="muted-lg">Our AI model is picking out the details. This usually takes a few seconds.</p>
-          <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(((done + 0.5) / (total + 0.5)) * 100)}>
-            <div style={{ width: `${Math.min(100, ((done + 0.5) / (total + 0.5)) * 100)}%` }} />
-          </div>
-          <ul className="read-list">
-            {readingSteps.map((s, i) => (
-              <li key={s.label} className={i < done ? 'done' : ''}>
-                <span>{s.label}</span>
-                <span>{i < done ? s.value : i === done ? 'reading…' : ''}</span>
-              </li>
-            ))}
-          </ul>
-          <p style={{ marginTop: '1rem' }}>
-            <Link to="/buyer/paste" className="link-btn small">
-              Cancel – back to the ad text
-            </Link>
-          </p>
+          {failed ? (
+            <>
+              <h2>We could not read the ad</h2>
+              <p className="muted-lg">The price service did not answer. You can try again or enter the details yourself.</p>
+              <p style={{ marginTop: '1rem', display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
+                  Try again
+                </button>
+                <Link to="/buyer/details?manual=1" className="btn">
+                  Enter details manually
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>Reading the ad…</h2>
+              <p className="muted-lg">Our AI model is picking out the details. This usually takes a few seconds.</p>
+              <div className="progress" role="progressbar" aria-label="Reading the ad">
+                <div style={{ width: '60%' }} />
+              </div>
+              <p style={{ marginTop: '1rem' }}>
+                <Link to="/buyer/paste" className="link-btn small">
+                  Cancel – back to the ad text
+                </Link>
+              </p>
+            </>
+          )}
         </section>
       </div>
     </div>

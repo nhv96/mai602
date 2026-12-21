@@ -34,22 +34,13 @@ export const CATALOG: CatalogModel[] = [
   car('audi', 'a6', 'Audi A6', 204, 55000, 'diesel'),
   car('audi', 'q5', 'Audi Q5', 204, 55000, 'diesel'),
   car('bmw', 'x3', 'BMW X3', 190, 57000, 'diesel'),
-  car('toyota', 'corolla', 'Toyota Corolla', 122, 28000, 'hybrid_petrol'),
-  car('toyota', 'rav4', 'Toyota RAV4', 218, 40000, 'hybrid_petrol'),
+  car('toyota', 'corolla', 'Toyota Corolla', 122, 28000, 'hybrid'),
+  car('toyota', 'rav4', 'Toyota RAV4', 218, 40000, 'hybrid'),
   car('tesla', 'model 3', 'Tesla Model 3', 283, 45000, 'electric'),
 ]
 
-export const FUELS: Fuel[] = [
-  'petrol',
-  'diesel',
-  'hybrid_petrol',
-  'hybrid_diesel',
-  'plugin_hybrid_petrol',
-  'plugin_hybrid_diesel',
-  'electric',
-  'other',
-]
-export const TRANSMISSIONS: Transmission[] = ['automatic', 'manual']
+export const FUELS: Fuel[] = ['petrol', 'diesel', 'hybrid', 'plug-in hybrid', 'electric', 'gas', 'other']
+export const TRANSMISSIONS: Transmission[] = ['automatic', 'manual', 'semi-automatic']
 
 export const MAKES = [...new Set(CATALOG.map((c) => c.make))]
 

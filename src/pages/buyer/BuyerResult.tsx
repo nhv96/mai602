@@ -1,22 +1,62 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { factors, range, similarAds } from '../../data'
+import { Link, Navigate } from 'react-router'
+import { DEFAULT_ASSUMPTIONS } from '../../domain/assumptions'
+import { isUnusuallyCheap, priceFlag } from '../../domain/flags'
+import { useModel } from '../../model/ModelProvider'
+import type { SimilarListing } from '../../model/types'
 import { ReportLink } from '../../ui/DetailsForm'
+import { capitalize, countryName, eur, sek } from '../../ui/format'
 import { useToast } from '../../ui/Toast'
 import { BackLink, CarCard, Confidence, RangeBar, Stepper, Tag } from '../../ui/parts'
-import { specs as s } from './carSpecs'
+import { useCheck } from './CheckProvider'
+import { specsOf } from './carSpecs'
+import { factorLabel } from './factors'
+import { listingLine } from './listing'
+
+const RATE = DEFAULT_ASSUMPTIONS.sekPerEur
 
 export function BuyerResult() {
   const toast = useToast()
-  const [showAds, setShowAds] = useState(false)
+  const model = useModel()
+  const { answer } = useCheck()
+  const [ads, setAds] = useState<SimilarListing[] | null>(null)
+  const [loadingAds, setLoadingAds] = useState(false)
   const [warningSeen, setWarningSeen] = useState(false)
+
+  if (!answer) return <Navigate to="/buyer/paste" replace />
+  if (answer.result.status !== 'ok') return <Navigate to="/buyer/no-estimate" replace />
+
+  const { request, askingEur: asking } = answer
+  const e = answer.result.estimate
+  const country = countryName(request.seller_country)
+  const flag = asking === null ? null : priceFlag(asking, e)
+  const diff = asking === null ? 0 : Math.round(Math.abs((asking - e.mid) / e.mid) * 100)
+  const cheap = asking !== null && isUnusuallyCheap(asking, e)
+  const axisMin = Math.floor((Math.min(e.low, asking ?? e.low) * 0.92) / 50) * 50
+  const axisMax = Math.ceil((Math.max(e.high, asking ?? e.high) * 1.05) / 50) * 50
+  const scale = Math.max(...e.explanation.map((f) => Math.abs(f.effect_percent)), 1)
+
+  const title =
+    flag === 'below'
+      ? `This price is about ${diff}% below what similar cars cost`
+      : flag === 'above'
+        ? `This price is about ${diff}% above what similar cars cost`
+        : flag === 'fair'
+          ? 'This price is within the fair range for similar cars'
+          : `A fair price for this car is about ${eur(e.mid)}`
+
+  const showAds = async () => {
+    setLoadingAds(true)
+    setAds(await model.similar(request, 3))
+    setLoadingAds(false)
+  }
 
   return (
     <div className="page container container-narrow">
       <Stepper current={3} />
       <CarCard
         sub="From the ad you checked"
-        specs={[s.brand, s.modelShort, s.registration, s.mileage, s.power, s.fuel, s.gearbox, s.country, s.askingBoth]}
+        specs={specsOf(request, asking)}
         action={
           <Link to="/buyer/details" className="btn">
             Edit details
@@ -26,23 +66,30 @@ export function BuyerResult() {
 
       <section className="card">
         <div className="result-head">
-          <Tag kind="green">Below market</Tag>
-          <Confidence level="high" text="High confidence · 34 445 similar ads" />
+          {flag === 'below' && <Tag kind="green">Below market</Tag>}
+          {flag === 'above' && <Tag kind="red">Above market</Tag>}
+          {flag === 'fair' && <Tag kind="grey">Fair price</Tag>}
+          <Confidence level={e.confidence} text={`${capitalize(e.confidence)} confidence · ${e.confidence_reason}`} />
         </div>
-        <h1 className="result-title">This price is about 20% below what similar cars cost</h1>
-        <p className="muted-lg">Asking 15 900 € · fair price in Germany 17 580 – 22 440 €, most likely about 20 100 €</p>
-        <p className="muted-lg">In kronor: fair price 193 400 – 246 800 kr, most likely 221 100 kr (1 € = 11.00 kr).</p>
-        <RangeBar {...range} />
+        <h1 className="result-title">{title}</h1>
+        <p className="muted-lg">
+          {asking !== null && `Asking ${eur(asking)} · `}fair price in {country} {eur(e.low)} – {eur(e.high)}, most likely about{' '}
+          {eur(e.mid)}
+        </p>
+        <p className="muted-lg">
+          In kronor: fair price {sek(e.low * RATE)} – {sek(e.high * RATE)}, most likely {sek(e.mid * RATE)} (1 € = {RATE.toFixed(2)} kr).
+        </p>
+        <RangeBar axisMin={axisMin} axisMax={axisMax} asking={asking ?? undefined} low={e.low} mid={e.mid} high={e.high} />
         <div className="range-foot">
-          <span>8 out of 10 similar cars are priced inside the blue range.</span>
+          <span>About 8 out of 10 similar cars are priced inside the blue range.</span>
           <span className="range-foot-links">
             <Link to="/how-it-works">How is this estimated?</Link>
-            <Link to="/how-it-works">Model v1.2 · ads from autumn 2026 · updated 15 Dec 2026</Link>
+            <Link to="/how-it-works">Based on ads from autumn 2026</Link>
           </span>
         </div>
       </section>
 
-      {!warningSeen && (
+      {cheap && !warningSeen && (
         <section className="notice notice-warn notice-icon notice-pulse" style={{ margin: '1.1rem 0', borderColor: '#c2701a' }}>
           <span className="icon icon-orange" aria-hidden="true">!</span>
           <div>
@@ -58,23 +105,26 @@ export function BuyerResult() {
         </section>
       )}
 
-      <div className="grid-main" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', marginTop: warningSeen ? '1.1rem' : 0 }}>
+      <div
+        className="grid-main"
+        style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', marginTop: !cheap || warningSeen ? '1.1rem' : 0 }}
+      >
         <section className="card">
           <h3>Why this price?</h3>
-          <p className="muted">How each detail moves the estimate, compared with an average car in our data:</p>
+          <p className="muted">How each detail moves the estimate, {e.explanation_baseline}:</p>
           <ul className="factors">
-            {factors.map((f) => (
-              <li key={f.label}>
-                <span>{f.label}</span>
+            {e.explanation.map((f) => (
+              <li key={f.feature}>
+                <span>{factorLabel(f, request)}</span>
                 <span>
                   <span
-                    className={`factor-bar ${f.percent < 0 ? 'factor-bad' : 'factor-good'}`}
-                    style={{ width: `${(Math.abs(f.percent) / 11) * 100}%` }}
+                    className={`factor-bar ${f.effect_percent < 0 ? 'factor-bad' : 'factor-good'}`}
+                    style={{ width: `${(Math.abs(f.effect_percent) / scale) * 100}%` }}
                   />
                 </span>
-                <strong className={f.percent < 0 ? 'bad' : 'good'}>
-                  {f.percent < 0 ? '−' : '+'}
-                  {Math.abs(f.percent)}%
+                <strong className={f.effect_percent < 0 ? 'bad' : 'good'}>
+                  {f.effect_percent < 0 ? '−' : '+'}
+                  {Math.abs(Math.round(f.effect_percent))}%
                 </strong>
               </li>
             ))}
@@ -93,16 +143,16 @@ export function BuyerResult() {
         </section>
 
         <section className="card card-small">
-          {showAds ? (
+          {ads ? (
             <>
-              <h3>3 similar ads from our dataset</h3>
+              <h3>{ads.length ? `${ads.length} similar ads from our dataset` : 'No similar ads found'}</h3>
               <ul className="factors" style={{ margin: '0.5rem 0' }}>
-                {similarAds.map((ad) => (
-                  <li key={ad} style={{ display: 'block' }}>{ad}</li>
+                {ads.map((ad, i) => (
+                  <li key={i} style={{ display: 'block' }}>{listingLine(ad)}</li>
                 ))}
               </ul>
               <p className="muted">Collected in autumn 2026. These ads may no longer be online.</p>
-              <button type="button" className="link-btn small" style={{ marginTop: '0.6rem' }} onClick={() => setShowAds(false)}>
+              <button type="button" className="link-btn small" style={{ marginTop: '0.6rem' }} onClick={() => setAds(null)}>
                 Close
               </button>
             </>
@@ -110,8 +160,8 @@ export function BuyerResult() {
             <>
               <h3>Similar ads from our dataset</h3>
               <p className="muted">Ads collected in autumn 2026 that the estimate is based on. They may no longer be online.</p>
-              <button type="button" className="link-btn small" style={{ marginTop: '0.6rem' }} onClick={() => setShowAds(true)}>
-                Show 3 similar ads ↓
+              <button type="button" className="link-btn small" style={{ marginTop: '0.6rem' }} disabled={loadingAds} onClick={showAds}>
+                {loadingAds ? 'Loading…' : 'Show 3 similar ads ↓'}
               </button>
             </>
           )}

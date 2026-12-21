@@ -5,9 +5,14 @@ info:
   description: |
     One call: the app sends one car in one country, the model returns a price.
 
-    Input and output fields come from the model owner. The address (/estimate),
-    error handling, and fuel and transmission values other than "petrol" and
-    "automatic" are only proposed.
+    Input and output fields come from the model owner (handover of 19 Dec 2026).
+    Prices are in EUR. The service only supplies prices: landed cost, VAT and the verdict
+    (below / fair / above market) are calculated by the app. The service also has
+    /check-ad, which the app does not use.
+
+    "Unknown car" is decided in the app, not by the service: the service answers
+    every car, so the app checks make and model against /options first and shows
+    the "no estimate" screen when the car is not in the model's data.
 servers:
   - url: http://localhost:8000
     description: Local development
@@ -51,31 +56,95 @@ paths:
                   - { feature: Country, value: DE, effect_percent: -3.4 }
                 explanation_baseline: compared with an average car in the data
         default:
-          description: Any other status means "no estimate". Handling of unknown cars is not decided yet.
+          description: Any other status means "no estimate".
+
+  /options:
+    get:
+      operationId: getOptions
+      summary: Values the model knows (for the form dropdowns)
+      responses:
+        "200":
+          description: Known values per field, lower case
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Options" }
+              example:
+                make: [audi, bmw, volkswagen, volvo]
+                model_group: [golf, passat, v60]
+                fuel: [petrol, diesel, electric]
+                transmission: [automatic, manual]
+                body_type: [estate, hatchback, suv]
+                seller_country: [AT, BE, CH, DE, ES, FR, IT, NL]
+
+  /compare:
+    post:
+      operationId: compareCountries
+      summary: The price of the same car in each country, cheapest first
+      description: Prices only. The app calculates the cost of bringing the car to Sweden itself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompareRequest" }
+      responses:
+        "200":
+          description: One row per country, sorted by mid
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CountryRow" }
+
+  /similar:
+    post:
+      operationId: similarListings
+      summary: Real listings that look like this car
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SimilarRequest" }
+      responses:
+        "200":
+          description: Up to k listings (empty list when none)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SimilarListing" }
+
+  /extract-ad:
+    post:
+      operationId: extractAd
+      summary: Pasted ad text to car fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdText" }
+      responses:
+        "200":
+          description: Car fields read from the text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtractedAd" }
 
 components:
   schemas:
     EstimateRequest:
       type: object
-      required: [make, model_group, reg_year, mileage_km, fuel, transmission, power_hp, seller_country]
+      required: [make, model_group, reg_year, mileage_km, seller_country]
       properties:
         make: { type: string }
         model_group: { type: string }
         reg_year: { type: integer }
         mileage_km: { type: integer, minimum: 0 }
         fuel:
+          description: Optional. Values the model knows (also listed by /options). Leaving it out lowers the confidence.
           type: string
-          enum:
-            - petrol
-            - diesel
-            - hybrid_petrol
-            - hybrid_diesel
-            - plugin_hybrid_petrol
-            - plugin_hybrid_diesel
-            - electric
-            - other
-        transmission: { type: string, enum: [automatic, manual] }
-        power_hp: { type: integer, minimum: 1 }
+          enum: [petrol, diesel, hybrid, plug-in hybrid, electric, gas, other]
+        transmission: { type: string, enum: [automatic, manual, semi-automatic], description: Optional. }
+        power_hp: { type: integer, minimum: 1, description: Optional. }
         seller_country: { type: string, pattern: "^[A-Z]{2}$" }
 
     Estimate:
@@ -89,7 +158,7 @@ components:
         currency: { type: string, const: EUR }
         confidence:
           type: string
-          enum: [low, mid, high]
+          enum: [low, medium, high]
         confidence_reason: { type: string }
         explanation:
           type: array
@@ -98,6 +167,91 @@ components:
             required: [feature, value, effect_percent]
             properties:
               feature: { type: string }
-              value: { type: string }
+              value: { type: [string, "null"], description: "null when the detail was not given, e.g. no power entered." }
               effect_percent: { type: number }
         explanation_baseline: { type: string }
+
+    # ---- Fields below are for the extra endpoints. Optional car fields may be left out. ----
+    Car:
+      type: object
+      required: [make, model_group]
+      properties:
+        make: { type: string }
+        model_group: { type: string }
+        reg_year: { type: integer }
+        mileage_km: { type: number, minimum: 0 }
+        fuel: { type: string }
+        transmission: { type: string }
+        power_hp: { type: number, minimum: 1 }
+        body_type: { type: string }
+        accident_free: { type: integer, enum: [0, 1] }
+        seller_country: { type: string, pattern: "^[A-Z]{2}$" }
+
+    Options:
+      type: object
+      description: Known values per field. Extra fields may appear.
+      additionalProperties: { type: array, items: { type: string } }
+      required: [make, model_group]
+
+    CompareRequest:
+      type: object
+      required: [car]
+      properties:
+        car: { $ref: "#/components/schemas/Car" }
+
+    CountryRow:
+      type: object
+      required: [country, low, mid, high, currency, confidence, confidence_reason]
+      properties:
+        country: { type: string }
+        low: { type: number }
+        mid: { type: number }
+        high: { type: number }
+        currency: { type: string, const: EUR }
+        confidence: { type: string, enum: [low, medium, high] }
+        confidence_reason: { type: string }
+
+    SimilarRequest:
+      type: object
+      required: [car]
+      properties:
+        car: { $ref: "#/components/schemas/Car" }
+        k: { type: integer, minimum: 1, default: 5 }
+
+    SimilarListing:
+      type: object
+      required: [make, model_group, price_eur]
+      properties:
+        make: { type: string }
+        model_group: { type: string }
+        version: { type: [string, "null"] }
+        reg_year: { type: integer }
+        age_years: { type: number }
+        mileage_km: { type: number }
+        fuel: { type: string }
+        seller_country: { type: string }
+        price_eur: { type: number }
+
+    AdText:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        use_llm: { type: boolean, default: true, description: "true uses Ollama when it runs next to the service; otherwise text rules." }
+
+    ExtractedAd:
+      type: object
+      required: [car, check, missing, method]
+      properties:
+        car: { $ref: "#/components/schemas/Car" }
+        asking_price: { type: [number, "null"] }
+        check:
+          type: array
+          description: Things the user should look at, in English (e.g. "power (converted 110 kW to 150 hp)").
+          items: { type: string }
+        missing:
+          type: array
+          description: Fields the text did not contain. The user must fill these in.
+          items: { type: string }
+        method: { type: string, description: '"llm" or "regex"' }
+      additionalProperties: true

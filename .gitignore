@@ -5,3 +5,6 @@ playwright-report/
 .env.local
 *.tsbuildinfo
 autocompAIr_model
+# Trained model files and their data: too big for git. Every developer plugs in their own (README, "Connect the real model")
+model/models/
+model/data/

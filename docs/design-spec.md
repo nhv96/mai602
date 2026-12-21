@@ -355,7 +355,7 @@ car = {'make': 'volkswagen', 'model_group': 'golf', 'reg_year': 2020, 'mileage_k
        'fuel': 'petrol', 'transmission': 'automatic', 'power_hp': 150, 'seller_country': 'DE'}
 ```
 
-`confidence` is `low`, `mid` or `high`. The screen shows `mid` as "Medium".
+`confidence` is `low`, `medium` or `high`.
 
 How the app uses the response:
 
@@ -425,7 +425,7 @@ The mock returns exactly the format in section 9.
 ### Model owner
 
 1. Which values are accepted for `fuel` and `transmission`? Only `petrol` and `automatic` are known; the full lists in model-api.yaml are guesses.
-2. Is `confidence` spelled exactly `low`, `mid`, `high`?
+2. Is `confidence` spelled exactly `low`, `medium`, `high`? (Yes, confirmed by the handover.)
 3. Does `mileage_km` already change the price, or is it missing only from the explanation? If it has no effect yet, the mileage curve will be flat.
 4. Will it run as a web service (`POST /estimate`), and where?
 5. What happens for an unknown car or too little data? (Can be decided later.)

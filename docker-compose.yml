@@ -10,6 +10,21 @@ services:
       - .:/app
       - /app/node_modules
 
+  # Price model service: http://localhost:8000 (API docs at /docs).
+  # Needs the ./model folder (not in git, see README). Without it, `make` still works with the mock model.
+  model:
+    profiles: [model]
+    build: { context: ., dockerfile: docker/model.Dockerfile }
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ./model:/model:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
   test:
     profiles: [test]
     build: { context: ., target: dev }

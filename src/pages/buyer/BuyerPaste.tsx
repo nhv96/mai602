@@ -1,21 +1,24 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { adText } from '../../data'
 import { NotYet } from '../../ui/Toast'
 import { BackLink, Stepper } from '../../ui/parts'
+import { useCheck } from './CheckProvider'
 
 // A link is not supported yet. This tiny check is the only logic on the page.
 const isLink = (text: string) => /^\s*(https?:\/\/|www\.)\S+\s*$/i.test(text)
 
 export function BuyerPaste() {
   const navigate = useNavigate()
-  const [text, setText] = useState(adText)
+  const { adText: text, setAdText: setText, reset } = useCheck()
   const [tried, setTried] = useState(false)
   const linkError = tried && isLink(text)
 
   const readAd = () => {
     if (isLink(text)) setTried(true)
-    else navigate('/buyer/reading')
+    else {
+      reset()
+      navigate('/buyer/reading')
+    }
   }
 
   // ----- Error: the user pasted a link -----
@@ -38,7 +41,7 @@ export function BuyerPaste() {
         <div className="footer-bar">
           <BackLink to="/" />
           <div className="right">
-            <Link to="/buyer/details?manual=1" className="link-btn" style={{ textDecoration: 'none' }}>
+            <Link to="/buyer/details?manual=1" className="link-btn" style={{ textDecoration: 'none' }} onClick={reset}>
               Enter details manually
             </Link>
             <button
@@ -69,11 +72,6 @@ export function BuyerPaste() {
         <section className="card">
           <label className="label" htmlFor="ad">Ad text</label>
           <textarea id="ad" className="textarea" value={text} onChange={(e) => setText(e.target.value)} />
-          {text.trim() && (
-            <div className="notice notice-green" style={{ marginTop: '0.9rem' }}>
-              ✓ Looks like a car ad: brand, year, mileage and price found.
-            </div>
-          )}
           <div className="paste-foot">
             <span>Works with ads in German, Dutch, French, Italian, Spanish and English.</span>
             <NotYet className="link-btn">Have a link instead?</NotYet>
@@ -81,13 +79,6 @@ export function BuyerPaste() {
         </section>
 
         <aside className="stack">
-          <section className="card card-small card-info">
-            <h3>Your recent checks</h3>
-            <p>VW Golf 1.5 eTSI · Germany · 15 900 € · checked today</p>
-            <Link to="/buyer/result" className="link-btn small">
-              Open the result →
-            </Link>
-          </section>
           <section className="card card-small">
             <h3>How it works</h3>
             <ol className="plain-list">
@@ -106,7 +97,7 @@ export function BuyerPaste() {
       <div className="footer-bar">
         <BackLink to="/" />
         <div className="right">
-          <Link to="/buyer/details?manual=1" className="link-btn" style={{ textDecoration: 'none' }}>
+          <Link to="/buyer/details?manual=1" className="link-btn" style={{ textDecoration: 'none' }} onClick={reset}>
             Enter details manually
           </Link>
           <button type="button" className="btn btn-primary" onClick={readAd} disabled={!text.trim()}>

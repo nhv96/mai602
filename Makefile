@@ -4,7 +4,7 @@
 COMPOSE := docker compose
 
 .DEFAULT_GOAL := up
-.PHONY: help check-docker up start stop logs test e2e preview build-check shell api-types clean
+.PHONY: help check-docker up start stop logs model check-model test e2e preview build-check shell api-types clean
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -18,12 +18,19 @@ check-docker:
 up: check-docker ## Build and start the app with live reload (http://localhost:5173). Ctrl+C stops it
 	$(COMPOSE) up --build web
 
+check-model:
+	@test -f model/models/price_mid.txt || { \
+	  echo "The trained model files are missing. They are not in git: put them in ./model/models (see README, 'Connect the real model')."; exit 1; }
+
+model: check-docker check-model ## Start the app together with the real price model (app :5173, model :8000)
+	VITE_MODEL_API_URL=http://localhost:8000 $(COMPOSE) --profile model up --build web model
+
 start: check-docker ## Same as 'up' but in the background
 	$(COMPOSE) up --build --detach --wait web
 	@echo "App is running at http://localhost:5173  (make logs / make stop)"
 
 stop: check-docker ## Stop everything that is running
-	$(COMPOSE) --profile test --profile preview --profile e2e down
+	$(COMPOSE) --profile test --profile preview --profile e2e --profile model down
 
 logs: check-docker ## Follow the app logs
 	$(COMPOSE) logs --follow web
@@ -45,4 +52,4 @@ api-types: check-docker ## Regenerate src/model/api-types.ts from docs/model-api
 	$(COMPOSE) run --rm web npm run api:types
 
 clean: check-docker ## Remove containers, packages volume and built images (use after changing package.json)
-	$(COMPOSE) --profile test --profile preview --profile e2e down --volumes --rmi local --remove-orphans
+	$(COMPOSE) --profile test --profile preview --profile e2e --profile model down --volumes --rmi local --remove-orphans

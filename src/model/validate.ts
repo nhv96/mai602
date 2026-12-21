@@ -12,12 +12,12 @@ export function isEstimate(value: unknown): value is Estimate {
     (low as number) <= (mid as number) &&
     (mid as number) <= (high as number) &&
     currency === 'EUR' &&
-    ['low', 'mid', 'high'].includes(confidence as string) &&
+    ['low', 'medium', 'high'].includes(confidence as string) &&
     typeof confidence_reason === 'string' &&
     typeof explanation_baseline === 'string' &&
     Array.isArray(explanation) &&
     explanation.every(
-      (f) => isObject(f) && typeof f.feature === 'string' && typeof f.value === 'string' && isNumber(f.effect_percent),
+      (f) => isObject(f) && typeof f.feature === 'string' && (typeof f.value === 'string' || f.value === null) && isNumber(f.effect_percent),
     )
   )
 }

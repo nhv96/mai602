@@ -92,7 +92,7 @@ export function BackLink({ to, children = 'Back' }: { to: string; children?: Rea
 }
 
 // ---------- Range bar (price result) ----------
-export function RangeBar({ axisMin, axisMax, asking, low, mid, high }: Record<string, number>) {
+export function RangeBar({ axisMin, axisMax, asking, low, mid, high }: { axisMin: number; axisMax: number; asking?: number; low: number; mid: number; high: number }) {
   const pos = (v: number) => `${((v - axisMin) / (axisMax - axisMin)) * 100}%`
   const eur = (v: number) => `${String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} €`
   return (
@@ -102,9 +102,11 @@ export function RangeBar({ axisMin, axisMax, asking, low, mid, high }: Record<st
         <div className="range-estimate" style={{ left: pos(mid) }}>
           <span>Most likely {eur(mid)}</span>
         </div>
-        <div className="range-asking" style={{ left: pos(asking) }}>
-          <span>Asking {eur(asking)}</span>
-        </div>
+        {asking !== undefined && (
+          <div className="range-asking" style={{ left: pos(asking) }}>
+            <span>Asking {eur(asking)}</span>
+          </div>
+        )}
       </div>
       <div className="range-labels">
         <span style={{ left: pos(low) }}>Low {eur(low)}</span>

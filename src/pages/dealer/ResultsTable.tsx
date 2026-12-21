@@ -1,10 +1,27 @@
-import { useNavigate, Link } from 'react-router'
-import { dealerRows } from '../../data'
+import { Link, useNavigate } from 'react-router'
+import { capitalize, eur, sek } from '../../ui/format'
 import { Confidence, Tag } from '../../ui/parts'
+import { useCheck } from '../buyer/CheckProvider'
+import { sortByMargin, viewRow, type DealerRow } from './dealerCalc'
+import { useDealer } from './DealerProvider'
 
-// Used by the results page (3 cars) and the watchlist (rows = only the first car).
-export function ResultsTable({ rows }: { rows: typeof dealerRows }) {
+const NO_ESTIMATE_TEXT: Record<string, string> = {
+  unknown_car: 'Car not in our data',
+  not_enough_data: 'Outside our data',
+  service_error: 'Price service error',
+  unreachable: 'Price service not reachable',
+  invalid_response: 'Price service error',
+}
+
+// Used by the results page and the watchlist. Best margin first.
+export function ResultsTable({ rows }: { rows: DealerRow[] }) {
   const navigate = useNavigate()
+  const { assumptions } = useCheck()
+  const { settings, setResale } = useDealer()
+  const views = sortByMargin(rows.map((row) => ({ row, view: viewRow(row, assumptions, settings) })))
+  const bestId = views.find((v) => v.view.margin !== null)?.row.id
+  const open = (id: string) => navigate(`/dealer/detail?row=${id}`)
+
   return (
     <div className="table-wrap">
       <table className="table">
@@ -23,35 +40,49 @@ export function ResultsTable({ rows }: { rows: typeof dealerRows }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.name} className={`row-click${r.best ? ' row-best' : ''}`} onClick={() => navigate('/dealer/detail')}>
+          {views.map(({ row, view: v }) => (
+            <tr key={row.id} className={`row-click${row.id === bestId ? ' row-best' : ''}`} onClick={() => open(row.id)}>
               <td>
-                <span className="car-name">{r.name}</span>
-                <span className="car-detail">{r.detail}</span>
-                {r.tags && (
+                <span className="car-name">{v.name}</span>
+                <span className="car-detail">{v.detail}</span>
+                {v.tags.length > 0 && (
                   <span className="tags">
-                    {r.tags.map((t) => <Tag key={t} kind="orange">{t}</Tag>)}
+                    {v.tags.map((t) => <Tag key={t} kind="orange">{t}</Tag>)}
                   </span>
                 )}
               </td>
-              <td>{r.country}</td>
-              <td className="num">{r.asking}</td>
-              <td>{r.fairRange}</td>
-              <td><Tag kind={r.verdictKind === 'below' ? 'green' : 'red'}>{r.verdict}</Tag></td>
-              <td className="num">{r.total}</td>
+              <td>{v.country}</td>
+              <td className="num">{v.asking !== null ? eur(v.asking) : '–'}</td>
+              <td>
+                {v.state === 'loading' && 'Reading…'}
+                {v.state === 'incomplete' && <Link to={`/dealer/edit?row=${row.id}`} onClick={(e) => e.stopPropagation()}>Add details</Link>}
+                {v.state === 'no_estimate' && NO_ESTIMATE_TEXT[v.reason ?? 'service_error']}
+                {v.estimate && `${eur(v.estimate.low)} – ${eur(v.estimate.high)}`}
+              </td>
+              <td>
+                {v.flag === 'below' && <Tag kind="green">{`${v.diffPct}% below`.replace('-', '−')}</Tag>}
+                {v.flag === 'above' && <Tag kind="red">+{v.diffPct}% above</Tag>}
+                {v.flag === 'fair' && <Tag kind="grey">Fair</Tag>}
+              </td>
+              <td className="num">{v.cost ? sek(v.cost.totalSek) : '–'}</td>
               <td onClick={(e) => e.stopPropagation()}>
                 <input
-                  className={`resale-input${r.resaleError ? ' resale-error' : ''}`}
-                  defaultValue={r.resale}
-                  aria-label={`Resale price for ${r.name}`}
-                  aria-invalid={r.resaleError ? true : undefined}
+                  className={`resale-input${v.resaleLooksWrong ? ' resale-error' : ''}`}
+                  value={row.resale}
+                  inputMode="numeric"
+                  placeholder="kr"
+                  onChange={(e) => setResale(row.id, e.target.value)}
+                  aria-label={`Resale price for ${capitalize(v.name)}`}
+                  aria-invalid={v.resaleLooksWrong ? true : undefined}
                 />
-                {r.resaleError && <span className="cell-error">{r.resaleError}</span>}
+                {v.resaleLooksWrong && <span className="cell-error">Missing a zero?</span>}
               </td>
-              <td className={`num ${r.marginKind === 'good' ? 'good' : 'bad'}`} style={{ fontWeight: 700 }}>{r.margin}</td>
-              <td><Confidence level={r.level} /></td>
+              <td className={`num ${v.margin !== null && v.margin >= 0 ? 'good' : 'bad'}`} style={{ fontWeight: 700 }}>
+                {v.margin !== null ? `${v.margin >= 0 ? '+' : '−'}${sek(Math.abs(v.margin))}` : v.resaleLooksWrong ? 'check price' : '–'}
+              </td>
+              <td>{v.estimate ? <Confidence level={v.estimate.confidence} /> : '–'}</td>
               <td>
-                <Link to="/dealer/detail" className="open-row" aria-label={`Open ${r.name}`} onClick={(e) => e.stopPropagation()}>›</Link>
+                <Link to={`/dealer/detail?row=${row.id}`} className="open-row" aria-label={`Open ${v.name}`} onClick={(e) => e.stopPropagation()}>›</Link>
               </td>
             </tr>
           ))}
