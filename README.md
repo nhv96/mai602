@@ -48,6 +48,7 @@ Run `make help` to see this list in the terminal.
 | `make logs` | Follow the app logs |
 | `make test` | Type check, unit tests and screen tests |
 | `make e2e` | Browser tests against the production build (none exist right now) |
+| `make tunnel` | Put the app **with the real model** on the internet through a Cloudflare tunnel (needs `./model` and `cloudflared`, see "Share on the internet") |
 | `make preview` | Production build served by nginx, http://localhost:8080 |
 | `make shell` | Open a shell inside the dev container |
 | `make api-types` | Regenerate `src/model/api-types.ts` from `docs/model-api.yaml` |
@@ -111,6 +112,17 @@ make model
 
 The model runs in Docker at http://localhost:8000 (API docs at http://localhost:8000/docs); the app at
 http://localhost:5173 then uses it instead of the mock. Without the trained files plain `make` still works with the mock.
+
+## Share on the internet
+
+`make tunnel` builds the production app, starts the model, and opens a temporary public address with
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) (`cloudflared`, no account needed).
+Share the `https://...trycloudflare.com` address it prints. Ctrl+C closes the tunnel and stops the containers.
+
+- The browser only talks to one address. nginx passes `/api/...` on to the model container (`docker/nginx.conf`), so
+  "localhost" is never used by the visitor's browser. The app is served locally at http://localhost:8081.
+- The address changes every time. For a fixed address on your own domain, use a named tunnel (`cloudflared tunnel login`, `create`, `route dns`, `run`).
+- There is no login: anyone with the address can use the app and, through the model, your local Ollama.
 
 To use a model that runs somewhere else: `VITE_MODEL_API_URL=http://host:8000 make`.
 

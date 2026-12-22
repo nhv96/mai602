@@ -14,7 +14,7 @@ services:
   # Price model service: http://localhost:8000 (API docs at /docs).
   # Needs the ./model folder (not in git, see README). Without it, `make` still works with the mock model.
   model:
-    profiles: [model]
+    profiles: [model, public]
     build: { context: ., dockerfile: docker/model.Dockerfile }
     ports: ["127.0.0.1:8000:8000"]
     volumes:
@@ -53,6 +53,19 @@ services:
         VITE_MODEL_API_URL: ${VITE_MODEL_API_URL:-}
         VITE_MODEL_TIMEOUT: ${VITE_MODEL_TIMEOUT:-}
     ports: ["127.0.0.1:8080:80"]
+
+  # Production build with the real model behind one address (/api), for `make tunnel`: http://localhost:8081
+  public:
+    profiles: [public]
+    build:
+      context: .
+      target: preview
+      args:
+        VITE_MODEL_API_URL: /api
+        VITE_MODEL_TIMEOUT: ${VITE_MODEL_TIMEOUT:-}
+    ports: ["127.0.0.1:8081:80"]
+    depends_on:
+      model: { condition: service_healthy }
 
   e2e:
     profiles: [e2e]
