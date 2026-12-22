@@ -4,6 +4,22 @@ import { useModel } from '../../model/ModelProvider'
 import { Stepper } from '../../ui/parts'
 import { EMPTY_DRAFT, useCheck, type Draft } from './CheckProvider'
 
+/** After this many seconds we tell the user that it is slow, not stuck. */
+const SLOW_AFTER_SECONDS = 30
+
+/** Counts the seconds while `running`. Starts from 0 again when `restart` changes. */
+function useSeconds(running: boolean, restart: number) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    if (!running) return
+    const start = Date.now()
+    setSeconds(0)
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [running, restart])
+  return seconds
+}
+
 const text = (v: unknown) => (v === undefined || v === null ? '' : String(v))
 
 // Sends the pasted text to the model service, then opens the details page with what it found.
@@ -13,6 +29,7 @@ export function BuyerReading() {
   const { adText, setDraft, setNotes } = useCheck()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const seconds = useSeconds(!failed, attempt)
 
   useEffect(() => {
     if (!adText.trim()) {
@@ -71,9 +88,14 @@ export function BuyerReading() {
             <>
               <h2>Reading the ad…</h2>
               <p className="muted-lg">Our AI model is picking out the details. This usually takes a few seconds.</p>
-              <div className="progress" role="progressbar" aria-label="Reading the ad">
-                <div style={{ width: '60%' }} />
+              {/* We cannot know how far the model is, so the bar just keeps moving. */}
+              <div className="progress progress-moving" role="progressbar" aria-label="Reading the ad">
+                <div />
               </div>
+              <p className="muted" aria-hidden="true">{seconds} s</p>
+              {seconds >= SLOW_AFTER_SECONDS && (
+                <p className="muted">Still working. A slow model can take a minute or more.</p>
+              )}
               <p style={{ marginTop: '1rem' }}>
                 <Link to="/buyer/paste" className="link-btn small">
                   Cancel – back to the ad text

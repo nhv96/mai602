@@ -1,4 +1,4 @@
-import { createHttpClient } from './httpClient'
+import { createHttpClient, DEFAULT_TIMEOUT_MS } from './httpClient'
 import { createMockClient } from './mockClient'
 import type { ModelClient } from './types'
 
@@ -12,5 +12,8 @@ function demoErrorRequested(): boolean {
 
 export function createModelClient(): ModelClient {
   const url = import.meta.env.VITE_MODEL_API_URL
-  return url ? createHttpClient(url) : createMockClient({ forceError: demoErrorRequested })
+  // VITE_MODEL_TIMEOUT: seconds to wait for the model service (keep it above OLLAMA_TIMEOUT).
+  const seconds = Number(import.meta.env.VITE_MODEL_TIMEOUT)
+  const timeoutMs = seconds > 0 ? seconds * 1000 : DEFAULT_TIMEOUT_MS
+  return url ? createHttpClient(url, undefined, timeoutMs) : createMockClient({ forceError: demoErrorRequested })
 }

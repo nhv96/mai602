@@ -12,3 +12,6 @@ export const listingLine = (ad: SimilarListing) =>
   ]
     .filter(Boolean)
     .join(' · ')
+
+/** True when the text is only a web link. Links are not supported yet: we read pasted ad text only. */
+export const isLink = (text: string) => /^\s*(https?:\/\/|www\.)\S+\s*$/i.test(text)

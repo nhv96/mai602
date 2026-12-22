@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { NotYet } from '../../ui/Toast'
 import { useCheck } from '../buyer/CheckProvider'
+import { isLink } from '../buyer/listing'
 import { splitAds } from './dealerCalc'
 import { useDealer } from './DealerProvider'
 
@@ -10,7 +11,9 @@ export function DealerCheck() {
   const { settings, setSettings, checkAds } = useDealer()
   const { assumptions } = useCheck()
   const [text, setText] = useState('')
-  const count = splitAds(text).length
+  const blocks = splitAds(text)
+  const count = blocks.length
+  const hasLink = blocks.some(isLink)
 
   return (
     <div className="page container">
@@ -21,8 +24,17 @@ export function DealerCheck() {
         <div>
           <section className="card">
             <label className="label" htmlFor="ads" style={{ display: 'none' }}>Ads</label>
-            <textarea id="ads" className="textarea" style={{ minHeight: 190 }} value={text} onChange={(e) => setText(e.target.value)} />
-            {count > 0 && (
+            <textarea id="ads" className={`textarea${hasLink ? ' textarea-error' : ''}`} style={{ minHeight: 190 }} value={text} onChange={(e) => setText(e.target.value)} />
+            {hasLink && (
+              <div className="notice notice-red" role="alert" style={{ marginTop: '0.9rem' }}>
+                <strong>We can't open links yet</strong>
+                <p>
+                  One of the pasted ads is a link. Open the ad, copy all its text (Ctrl+A, Ctrl+C) and paste it here instead,
+                  or remove the link.
+                </p>
+              </div>
+            )}
+            {count > 0 && !hasLink && (
               <div className="notice notice-green" style={{ marginTop: '0.9rem' }}>
                 ✓ {count} ad{count > 1 ? 's' : ''} found. We read the details when you check them.
               </div>
@@ -81,7 +93,7 @@ export function DealerCheck() {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={count === 0}
+            disabled={count === 0 || hasLink}
             onClick={() => {
               checkAds(text)
               navigate('/dealer/results')

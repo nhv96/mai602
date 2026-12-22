@@ -93,7 +93,7 @@ but the ad reader falls back to simple text rules and misses fields more often.
   then `sudo systemctl restart ollama`. If you use the `ufw` firewall, let Docker's address range reach
   Ollama, otherwise the container times out: `sudo ufw allow from 172.16.0.0/12 to any port 11434 proto tcp`.
   Keep port 11434 closed to other machines.
-- **Other address or model:** set `OLLAMA_URL` or `OLLAMA_MODEL` in your shell before `make model`.
+- **Other address or model:** set `OLLAMA_URL` or `OLLAMA_MODEL`, `OLLAMA_TIMEOUT` (seconds, default 60), `OLLAMA_NUM_CTX` (default 4096) in your shell or `.env`. If you raise `OLLAMA_TIMEOUT` above 90, also set `VITE_MODEL_TIMEOUT` (seconds, the browser's wait, default 90) higher before `make model`.
 
 The price model's code is in `model/` (see `model/README.md`). Its trained files are **not in git**
 (about 80 MB): `model/models/` and `model/data/` are in `.gitignore`. Everybody puts their own copy there:

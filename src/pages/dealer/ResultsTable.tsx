@@ -41,9 +41,17 @@ export function ResultsTable({ rows }: { rows: DealerRow[] }) {
         </thead>
         <tbody>
           {views.map(({ row, view: v }) => (
-            <tr key={row.id} className={`row-click${row.id === bestId ? ' row-best' : ''}`} onClick={() => open(row.id)}>
+            <tr
+              key={row.id}
+              className={v.state === 'loading' ? `row-loading${row.reading ? ' row-reading' : ''}` : `row-click${row.id === bestId ? ' row-best' : ''}`}
+              aria-busy={v.state === 'loading' || undefined}
+              onClick={v.state === 'loading' ? undefined : () => open(row.id)}
+            >
               <td>
-                <span className="car-name">{v.name}</span>
+                <span className="car-name">
+                  {row.reading && <span className="spinner" role="status" aria-label="Reading this ad" />}
+                  {v.state === 'loading' ? `Ad ${rows.findIndex((r) => r.id === row.id) + 1}` : v.name}
+                </span>
                 <span className="car-detail">{v.detail}</span>
                 {v.tags.length > 0 && (
                   <span className="tags">
@@ -54,7 +62,7 @@ export function ResultsTable({ rows }: { rows: DealerRow[] }) {
               <td>{v.country}</td>
               <td className="num">{v.asking !== null ? eur(v.asking) : '–'}</td>
               <td>
-                {v.state === 'loading' && 'Reading…'}
+                {v.state === 'loading' && (row.reading ? 'Reading…' : 'Waiting…')}
                 {v.state === 'incomplete' && <Link to={`/dealer/edit?row=${row.id}`} onClick={(e) => e.stopPropagation()}>Add details</Link>}
                 {v.state === 'no_estimate' && NO_ESTIMATE_TEXT[v.reason ?? 'service_error']}
                 {v.estimate && `${eur(v.estimate.low)} – ${eur(v.estimate.high)}`}

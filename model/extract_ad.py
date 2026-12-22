@@ -15,6 +15,8 @@ it to the user in an editable form. Nothing is crawled; we only read what the us
 Settings (environment variables, or change the defaults below):
     OLLAMA_MODEL   default "llama3.2:3b"   e.g. "qwen2.5:7b" for messy ads
     OLLAMA_URL     default "http://localhost:11434"
+    OLLAMA_NUM_CTX default 4096 (context size sent with every request)
+    OLLAMA_TIMEOUT default 60 (seconds to wait for the LLM before using the regex rules)
     CHF_TO_EUR     default 1.05 (PLACEHOLDER, use a current rate)
 
 Try it:
@@ -35,6 +37,8 @@ from normalize import norm_body, norm_fuel, norm_make, norm_model, norm_transmis
 
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", 60))     # seconds to wait for the LLM
+OLLAMA_NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", 4096))     # context window; an ad needs ~2000 tokens
 CHF_TO_EUR = float(os.environ.get("CHF_TO_EUR", 1.05))     # PLACEHOLDER
 KW_TO_HP = 1.36
 COUNTRIES = ["DE", "NL", "IT", "AT", "BE", "CH", "ES", "FR"]
@@ -97,12 +101,12 @@ AD:
 
 # ------------------------------------------------------------------ LLM call
 def _ask_ollama(ad_text: str) -> dict:
-    r = requests.post(f"{OLLAMA_URL}/api/chat", timeout=60, json={
+    r = requests.post(f"{OLLAMA_URL}/api/chat", timeout=OLLAMA_TIMEOUT, json={
         "model": OLLAMA_MODEL,
         "messages": [{"role": "user", "content": PROMPT.format(ad=ad_text[:6000])}],
         "format": SCHEMA,
         "stream": False,
-        "options": {"temperature": 0},
+        "options": {"temperature": 0, "num_ctx": OLLAMA_NUM_CTX},
     })
     r.raise_for_status()
     return json.loads(r.json()["message"]["content"])

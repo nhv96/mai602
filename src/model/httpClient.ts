@@ -1,8 +1,8 @@
 import type { CountryPrice, ExtractedAd, ModelClient, Options, SimilarListing } from './types'
 import { isEstimate } from './validate'
 
-/** Long, because a sleeping server can need a minute to wake up. */
-const TIMEOUT_MS = 90_000
+/** Long, because a sleeping server can need a minute to wake up, and a local LLM can be slow. */
+export const DEFAULT_TIMEOUT_MS = 90_000
 /** The model's data starts here (cars first registered 2016-2026). */
 const OLDEST_YEAR = 2016
 
@@ -14,13 +14,14 @@ const isEstimateLike = (r: object) => {
 const isOptions = (v: unknown): v is Options =>
   typeof v === 'object' && v !== null && Array.isArray((v as Options).make) && Array.isArray((v as Options).model_group)
 
-export function createHttpClient(baseUrl: string, fetchFn: typeof fetch = (...args) => fetch(...args)): ModelClient {
+export function createHttpClient(baseUrl: string, fetchFn: typeof fetch = (...args) => fetch(...args), timeoutMs = DEFAULT_TIMEOUT_MS): ModelClient {
   const base = baseUrl.replace(/\/+$/, '')
   let cached: Promise<Options | null> | undefined
+  const extracting = new Map<string, Promise<ExtractedAd | null>>()
 
   async function loadOptions(): Promise<Options | null> {
     try {
-      const response = await fetchFn(`${base}/options`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      const response = await fetchFn(`${base}/options`, { signal: AbortSignal.timeout(timeoutMs) })
       if (!response.ok) return null
       const body: unknown = await response.json().catch(() => null)
       return isOptions(body) ? body : null
@@ -44,7 +45,7 @@ export function createHttpClient(baseUrl: string, fetchFn: typeof fetch = (...ar
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       })
       return response.ok ? await response.json().catch(() => null) : null
     } catch {
@@ -65,10 +66,19 @@ export function createHttpClient(baseUrl: string, fetchFn: typeof fetch = (...ar
         typeof r === 'object' && r !== null && typeof (r as CountryPrice).country === 'string' && isEstimateLike(r)
       return Array.isArray(body) && body.every(isRow) ? (body as CountryPrice[]) : null
     },
-    async extractAd(text) {
-      const body = await post('/extract-ad', { text })
-      const ad = body as ExtractedAd | null
-      return ad && typeof ad === 'object' && typeof ad.car === 'object' && ad.car !== null ? ad : null
+    extractAd(text) {
+      // Reading an ad is slow and heavy for the model. The same text asked twice at once (React's dev mode
+      // runs effects twice) shares one request. Once it is done, asking again starts a new one.
+      const running = extracting.get(text)
+      if (running) return running
+      const request = post('/extract-ad', { text })
+        .then((body) => {
+          const ad = body as ExtractedAd | null
+          return ad && typeof ad === 'object' && typeof ad.car === 'object' && ad.car !== null ? ad : null
+        })
+        .finally(() => extracting.delete(text))
+      extracting.set(text, request)
+      return request
     },
     async estimate(request) {
       // The service answers every car (an unknown model becomes "other"), so we check first.
@@ -86,7 +96,7 @@ export function createHttpClient(baseUrl: string, fetchFn: typeof fetch = (...ar
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(request),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+          signal: AbortSignal.timeout(timeoutMs),
         })
       } catch {
         return { status: 'no_estimate', reason: 'unreachable' }

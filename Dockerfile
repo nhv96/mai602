@@ -13,6 +13,8 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 FROM dev AS build
 ARG VITE_MODEL_API_URL=""
 ENV VITE_MODEL_API_URL=$VITE_MODEL_API_URL
+ARG VITE_MODEL_TIMEOUT=""
+ENV VITE_MODEL_TIMEOUT=$VITE_MODEL_TIMEOUT
 RUN npm run build
 
 FROM nginx:1-alpine AS preview

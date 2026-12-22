@@ -48,4 +48,4 @@ range 78.5 % of the time. Details per country, price, age and fuel: `results/eva
 - Licence of the data: CC BY-NC-SA 4.0 (course use, not commercial).
 - Costs of bringing a car to Sweden are **not** calculated here. The app does that (`src/domain`).
 - CORS is open (`*`); narrow it before any public deployment.
-- Questions about the model: ask Suraj.
+- This folder is the work of Suraj.

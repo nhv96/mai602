@@ -61,13 +61,15 @@ export function DealerProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<DealerSettings>(() => ({ ...DEFAULT_SETTINGS, ...load(SETTINGS_KEY, {}) }))
   // Only the newest request for a row may write its answer.
   const latest = useRef(new Map<string, number>())
+  // Number of the newest check. An older check stops reading its remaining ads.
+  const checkRun = useRef(0)
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
   }, [settings])
   useEffect(() => {
     // Saved without answers: those are fetched again, so the user sees today's price.
-    localStorage.setItem(WATCH_KEY, JSON.stringify(watch.map(({ answer: _answer, loading: _loading, ...r }) => r)))
+    localStorage.setItem(WATCH_KEY, JSON.stringify(watch.map(({ answer: _answer, loading: _loading, reading: _reading, ...r }) => r)))
   }, [watch])
 
   const patch = useCallback((id: string, change: Partial<DealerRow> | ((r: DealerRow) => Partial<DealerRow>)) => {
@@ -87,37 +89,50 @@ export function DealerProvider({ children }: { children: ReactNode }) {
     [model, patch],
   )
 
+  /** Reads one ad with the model, then starts pricing it. Resolves when the reading is done. */
+  const readAd = useCallback(
+    async (id: string, adText: string) => {
+      patch(id, { reading: true })
+      const ad = await model.extractAd(adText)
+      if (!ad) {
+        patch(id, { loading: false, reading: false, readError: true, notes: { check: ['We could not read this ad'], missing: [] } })
+        return
+      }
+      const c = ad.car
+      const s = (v: unknown) => (v === undefined || v === null ? '' : String(v))
+      const draft: Draft = {
+        ...EMPTY_DRAFT,
+        make: s(c.make),
+        model_group: s(c.model_group),
+        reg_year: s(c.reg_year),
+        mileage_km: s(c.mileage_km),
+        seller_country: s(c.seller_country),
+        asking_price: s(ad.asking_price),
+        power_hp: s(c.power_hp),
+        fuel: s(c.fuel),
+        transmission: s(c.transmission),
+      }
+      patch(id, { reading: false, notes: { check: ad.check ?? [], missing: ad.missing ?? [] } })
+      void reprice(id, draft) // pricing is light: it runs while the next ad is being read
+    },
+    [model, patch, reprice],
+  )
+
   const checkAds = useCallback(
     (text: string) => {
       const ads = splitAds(text)
       const fresh = ads.map(() => blank({ loading: true }))
+      const run = ++checkRun.current
       setRows(fresh)
-      fresh.forEach(async (row, i) => {
-        const ad = await model.extractAd(ads[i])
-        if (!ad) {
-          patch(row.id, { loading: false, readError: true, notes: { check: ['We could not read this ad'], missing: [] } })
-          return
+      // Reading an ad is heavy for the model, so the ads are read one at a time, in order.
+      void (async () => {
+        for (let i = 0; i < fresh.length && run === checkRun.current; i++) {
+          await readAd(fresh[i].id, ads[i])
         }
-        const c = ad.car
-        const s = (v: unknown) => (v === undefined || v === null ? '' : String(v))
-        const draft: Draft = {
-          ...EMPTY_DRAFT,
-          make: s(c.make),
-          model_group: s(c.model_group),
-          reg_year: s(c.reg_year),
-          mileage_km: s(c.mileage_km),
-          seller_country: s(c.seller_country),
-          asking_price: s(ad.asking_price),
-          power_hp: s(c.power_hp),
-          fuel: s(c.fuel),
-          transmission: s(c.transmission),
-        }
-        patch(row.id, { notes: { check: ad.check ?? [], missing: ad.missing ?? [] } })
-        await reprice(row.id, draft)
-      })
+      })()
       return ads.length
     },
-    [model, patch, reprice],
+    [readAd],
   )
 
   const all = useMemo(() => [...rows, ...watch], [rows, watch])

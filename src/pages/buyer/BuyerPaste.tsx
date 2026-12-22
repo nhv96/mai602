@@ -3,9 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { NotYet } from '../../ui/Toast'
 import { BackLink, Stepper } from '../../ui/parts'
 import { useCheck } from './CheckProvider'
+import { isLink } from './listing'
 
-// A link is not supported yet. This tiny check is the only logic on the page.
-const isLink = (text: string) => /^\s*(https?:\/\/|www\.)\S+\s*$/i.test(text)
 
 export function BuyerPaste() {
   const navigate = useNavigate()

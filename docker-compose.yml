@@ -6,6 +6,7 @@ services:
     environment:
       # Empty means "use the mock model".
       VITE_MODEL_API_URL: ${VITE_MODEL_API_URL:-}
+      VITE_MODEL_TIMEOUT: ${VITE_MODEL_TIMEOUT:-}
     volumes:
       - .:/app
       - /app/node_modules
@@ -25,6 +26,8 @@ services:
     environment:
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-60}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
@@ -48,6 +51,7 @@ services:
       target: preview
       args:
         VITE_MODEL_API_URL: ${VITE_MODEL_API_URL:-}
+        VITE_MODEL_TIMEOUT: ${VITE_MODEL_TIMEOUT:-}
     ports: ["127.0.0.1:8080:80"]
 
   e2e:

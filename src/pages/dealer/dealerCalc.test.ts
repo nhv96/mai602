@@ -67,3 +67,12 @@ describe('dealer rows', () => {
     expect(splitAds('   ')).toEqual([])
   })
 })
+
+describe('links', () => {
+  it('detects a pasted link but not ad text', async () => {
+    const { isLink } = await import('../buyer/listing')
+    expect(isLink('https://www.autoscout24.de/angebote/vw-golf')).toBe(true)
+    expect(isLink('  www.mobile.de/x  ')).toBe(true)
+    expect(isLink('VW Golf 2020, 60 000 km, https://x.de')).toBe(false)
+  })
+})

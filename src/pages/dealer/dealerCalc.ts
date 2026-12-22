@@ -26,6 +26,8 @@ export interface DealerRow {
   resale: string
   /** True while the ad is being read or priced. */
   loading: boolean
+  /** True only while the model is reading this ad (one ad at a time). */
+  reading?: boolean
   /** The last model answer. Null when the details are not complete enough to ask. */
   answer: Answer | null
   /** Set when the ad could not be read at all. */

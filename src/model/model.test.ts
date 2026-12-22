@@ -109,6 +109,17 @@ describe('HTTP client', () => {
     expect(fetchFn.mock.calls.filter(([url]) => url.endsWith('/estimate'))).toHaveLength(0)
     expect(fetchFn.mock.calls.filter(([url]) => url.endsWith('/options'))).toHaveLength(1) // loaded once
   })
+
+  it('shares one request when the same ad is read twice at once', async () => {
+    const ad = { car: { make: 'volkswagen' }, check: [], missing: [], method: 'llm' }
+    const fetchFn = vi.fn(async () => Response.json(ad))
+    const c = client(fetchFn)
+    const [a, b] = await Promise.all([c.extractAd('same ad'), c.extractAd('same ad')])
+    expect(a).toEqual(b)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    await c.extractAd('same ad') // after it finished, a new request starts
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('compare', () => {
