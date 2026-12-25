@@ -1,3 +1,4 @@
+import { isTransparent } from '../variant'
 import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { ToastProvider } from './Toast'
@@ -49,6 +50,7 @@ function readMode(): Mode {
 }
 
 export function Layout() {
+  const transparent = isTransparent()
   const { pathname } = useLocation()
   const fromPath: Mode | null = pathname.startsWith('/dealer') ? 'dealer' : pathname.startsWith('/buyer') ? 'buyer' : null
   // Pages outside a journey (landing, How it works) remember the last mode.
@@ -87,9 +89,11 @@ export function Layout() {
                 </Link>
               ),
             )}
-            <Link to="/how-it-works" className={`nav-link${active === 'how' ? ' active' : ''}`}>
-              How it works
-            </Link>
+            {transparent && (
+              <Link to="/how-it-works" className={`nav-link${active === 'how' ? ' active' : ''}`}>
+                How it works
+              </Link>
+            )}
           </nav>
           <div className="mode">
             {m.label}

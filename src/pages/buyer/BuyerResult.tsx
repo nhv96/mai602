@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { DEFAULT_ASSUMPTIONS } from '../../domain/assumptions'
@@ -16,6 +17,7 @@ import { listingLine } from './listing'
 const RATE = DEFAULT_ASSUMPTIONS.sekPerEur
 
 export function BuyerResult() {
+  const transparent = isTransparent()
   const toast = useToast()
   const model = useModel()
   const { answer } = useCheck()
@@ -36,13 +38,16 @@ export function BuyerResult() {
   const axisMax = Math.ceil((Math.max(e.high, asking ?? e.high) * 1.05) / 50) * 50
   const scale = Math.max(...e.explanation.map((f) => Math.abs(f.effect_percent)), 1)
 
+  const compared = transparent ? 'what similar cars cost' : 'our price'
   const title =
     flag === 'below'
-      ? `This price is about ${diff}% below what similar cars cost`
+      ? `This price is about ${diff}% below ${compared}`
       : flag === 'above'
-        ? `This price is about ${diff}% above what similar cars cost`
+        ? `This price is about ${diff}% above ${compared}`
         : flag === 'fair'
-          ? 'This price is within the fair range for similar cars'
+          ? transparent
+            ? 'This price is within the fair range for similar cars'
+            : 'This price is close to our price'
           : `A fair price for this car is about ${eur(e.mid)}`
 
   const showAds = async () => {
@@ -69,16 +74,18 @@ export function BuyerResult() {
           {flag === 'below' && <Tag kind="green">Below market</Tag>}
           {flag === 'above' && <Tag kind="red">Above market</Tag>}
           {flag === 'fair' && <Tag kind="grey">Fair price</Tag>}
-          <Confidence level={e.confidence} text={`${capitalize(e.confidence)} confidence · ${e.confidence_reason}`} />
+          {transparent && <Confidence level={e.confidence} text={`${capitalize(e.confidence)} confidence · ${e.confidence_reason}`} />}
         </div>
         <h1 className="result-title">{title}</h1>
         <p className="muted-lg">
-          {asking !== null && `Asking ${eur(asking)} · `}fair price in {country} {eur(e.low)} – {eur(e.high)}, most likely about{' '}
-          {eur(e.mid)}
+          {asking !== null && `Asking ${eur(asking)} · `}fair price in {country}{' '}
+          {transparent ? `${eur(e.low)} – ${eur(e.high)}, most likely about ${eur(e.mid)}` : eur(e.mid)}
         </p>
         <p className="muted-lg">
-          In kronor: fair price {sek(e.low * RATE)} – {sek(e.high * RATE)}, most likely {sek(e.mid * RATE)} (1 € = {RATE.toFixed(2)} kr).
+          In kronor: fair price {transparent && `${sek(e.low * RATE)} – ${sek(e.high * RATE)}, most likely `}
+          {sek(e.mid * RATE)} (1 € = {RATE.toFixed(2)} kr).
         </p>
+        {transparent && (<>
         <RangeBar axisMin={axisMin} axisMax={axisMax} asking={asking ?? undefined} low={e.low} mid={e.mid} high={e.high} />
         <div className="range-foot">
           <span>About 8 out of 10 similar cars are priced inside the blue range.</span>
@@ -87,6 +94,7 @@ export function BuyerResult() {
             <Link to="/how-it-works">Based on ads from autumn 2026</Link>
           </span>
         </div>
+        </>)}
       </section>
 
       {cheap && !warningSeen && (
@@ -105,6 +113,13 @@ export function BuyerResult() {
         </section>
       )}
 
+      {!transparent && (
+        <p style={{ marginTop: '0.6rem' }}>
+          <ReportLink label="The price looks wrong? Report it" />
+        </p>
+      )}
+
+      {transparent && (
       <div
         className="grid-main"
         style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', marginTop: !cheap || warningSeen ? '1.1rem' : 0 }}
@@ -167,6 +182,7 @@ export function BuyerResult() {
           )}
         </section>
       </div>
+      )}
 
       <div className="footer-bar">
         <BackLink to="/buyer/details" />

@@ -1,3 +1,4 @@
+import { isTransparent } from './variant'
 import { Navigate, Route, Routes } from 'react-router'
 import { BuyerChecklist } from './pages/buyer/BuyerChecklist'
 import { BuyerCost } from './pages/buyer/BuyerCost'
@@ -23,7 +24,7 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Landing />} />
-        <Route path="/how-it-works" element={<HowItWorks />} />
+        <Route path="/how-it-works" element={isTransparent() ? <HowItWorks /> : <Navigate to="/" replace />} />
 
         <Route path="/buyer/paste" element={<BuyerPaste />} />
         <Route path="/buyer/reading" element={<BuyerReading />} />

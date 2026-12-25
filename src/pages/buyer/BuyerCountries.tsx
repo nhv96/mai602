@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { rankByLanded } from '../../domain/ranking'
@@ -11,6 +12,7 @@ import { isImportCountry, privateCost } from './buyerCost'
 import { specsOf } from './carSpecs'
 
 export function BuyerCountries() {
+  const transparent = isTransparent()
   const model = useModel()
   const { answer, assumptions } = useCheck()
   const [prices, setPrices] = useState<CountryPrice[] | null | undefined>(undefined) // undefined = loading
@@ -58,7 +60,7 @@ export function BuyerCountries() {
     <div className="page container container-narrow">
       <Stepper current={5} />
       <h1>Where is this car cheapest?</h1>
-      <p className="lead-left">Typical total in Sweden = fair price in that country + transport + Swedish fees. It is not the price of your ad.</p>
+      <p className="lead-left">{transparent ? 'Typical total in Sweden = fair price in that country + transport + Swedish fees.' : 'Typical total in Sweden.'} It is not the price of your ad.</p>
       <CarCard
         sub="The car we compare across countries"
         specs={specsOf(request, null).filter(([label]) => label !== 'Country')}
@@ -68,7 +70,7 @@ export function BuyerCountries() {
         <span>Settings:</span>
         <NotYet className="link-btn small">Countries – all 8 ▾</NotYet>
         <NotYet className="link-btn small">Prices in € and kr ▾</NotYet>
-        <NotYet className="link-btn small">Explanations – short ▾</NotYet>
+        {transparent && <NotYet className="link-btn small">Explanations – short ▾</NotYet>}
       </div>
 
       {prices === undefined && <p className="muted-lg" role="status">Getting prices for all countries…</p>}
@@ -87,8 +89,8 @@ export function BuyerCountries() {
               Cheapest: {countryName(first.price.country)}
               {second && ` – about ${sek(second.landed.mid - first.landed.mid)} less than ${countryName(second.price.country)}`}
             </strong>
-            Based on the fair price for this kind of car in each country, not on one specific ad.
-            {first.tooClose && ' Some countries are too close to call: their price ranges overlap a lot.'}
+            {transparent && 'Based on the fair price for this kind of car in each country, not on one specific ad.'}
+            {transparent && first.tooClose && ' Some countries are too close to call: their price ranges overlap a lot.'}
           </div>
           {adTotal !== null && own && askingEur !== null && (
             <div className="notice notice-green" style={{ fontWeight: 400 }}>
@@ -113,11 +115,13 @@ export function BuyerCountries() {
                   <span className="rank-name">
                     <strong>{countryName(p.country)}</strong>
                     <span>Fair price {eur(p.mid)} ({sek(p.mid * assumptions.sekPerEur)})</span>
-                    <span>{eur(p.low)} – {eur(p.high)}</span>
+                    {transparent && <span>{eur(p.low)} – {eur(p.high)}</span>}
                   </span>
                   <span className="rank-conf rank-fair">
+                    {transparent && (<>
                     <Confidence level={p.confidence} text={`${capitalize(p.confidence)} confidence`} />
                     <span>{p.confidence_reason}</span>
+                    </>)}
                   </span>
                   <span className="rank-barcell">
                     <span className="rank-bar" style={{ width: `${22 + (max > min ? ((r.landed.mid - min) / (max - min)) * 78 : 0)}%` }} />
@@ -126,7 +130,7 @@ export function BuyerCountries() {
                     <strong>{sek(r.landed.mid)}</strong>
                     <span>
                       {outsideEu ? nonEuNote : i === 0 ? 'cheapest' : `+${sek(r.landed.mid - min)}`}
-                      {r.tooClose && ' · too close to call'}
+                      {transparent && r.tooClose && ' · too close to call'}
                     </span>
                   </span>
                 </li>

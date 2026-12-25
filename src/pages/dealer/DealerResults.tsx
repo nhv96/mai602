@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { Link, Navigate } from 'react-router'
 import { NotYet } from '../../ui/Toast'
 import { sek } from '../../ui/format'
@@ -10,6 +11,7 @@ import { ResultsTable } from './ResultsTable'
 export function DealerResults() {
   const { rows, watch, settings } = useDealer()
   const { assumptions } = useCheck()
+  const transparent = isTransparent()
   if (rows.length === 0) return <Navigate to="/dealer/check" replace />
 
   const views = sortByMargin(rows.map((row) => ({ row, view: viewRow(row, assumptions, settings) })))
@@ -25,7 +27,7 @@ export function DealerResults() {
           <h1>{rows.length} ad{rows.length > 1 ? 's' : ''} checked</h1>
           <p className="muted-lg" role="status">
             {waiting > 0
-              ? `Reading and pricing ${waiting} ad${waiting > 1 ? 's' : ''}…`
+              ? `${transparent ? 'Reading and pricing' : 'Loading'} ${waiting} ad${waiting > 1 ? 's' : ''}…`
               : best
                 ? `Best margin: ${best.view.name}, ${best.view.margin! >= 0 ? '+' : '−'}${sek(Math.abs(best.view.margin!))} after own costs`
                 : 'Enter the expected resale price of each car to see the margin.'}
@@ -44,8 +46,8 @@ export function DealerResults() {
       <p className="note-line">
         Margin = resale price − total cost in Sweden − own costs. Prices written in CHF are converted by the ad reader: check them.
         Non-EU import (Switzerland): customs declaration and import VAT through your company, duty assumed 10% (unverified).
-        Click a row for details. Confidence: High = many similar ads and a narrow range; Medium = fewer ads or a wider range; Low
-        = rough guide only.
+        Click a row for details.
+        {transparent && ' Confidence: High = many similar ads and a narrow range; Medium = fewer ads or a wider range; Low = rough guide only.'}
       </p>
     </div>
   )

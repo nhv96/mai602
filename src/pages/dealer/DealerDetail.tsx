@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { useModel } from '../../model/ModelProvider'
@@ -24,6 +25,7 @@ export function DealerDetail() {
   const [details, setDetails] = useState(false)
   const [ads, setAds] = useState<SimilarListing[] | null>(null)
 
+  const transparent = isTransparent()
   const id = params.get('row')
   const row = find(id) ?? rows[0] // the menu link has no car: use the first one
   if (!row) return <Navigate to="/dealer/check" replace />
@@ -49,14 +51,16 @@ export function DealerDetail() {
         <section className="notice notice-info">
           <strong>
             {v.state === 'loading'
-              ? 'Reading the ad…'
+              ? transparent ? 'Reading the ad…' : 'Loading…'
               : v.state === 'no_estimate'
                 ? 'We can\'t estimate this car'
                 : 'We need more details for this car'}
           </strong>
           <p>
             {v.state === 'no_estimate'
-              ? 'The car is not in our data (2016–2026, 8 countries), so any number would be a guess. Check the details.'
+              ? transparent
+                ? 'The car is not in our data (2016–2026, 8 countries), so any number would be a guess. Check the details.'
+                : 'Check the details.'
               : 'Fill in the fields marked * to get a price.'}
           </p>
         </section>
@@ -98,7 +102,7 @@ export function DealerDetail() {
         action={<Link to={`/dealer/edit?row=${row.id}`} className="btn">Edit details</Link>}
       />
       <SettingsChips />
-      {row.saved && (
+      {transparent && row.saved && (
         <p className="muted" style={{ marginBottom: '0.8rem' }}>
           Saved {new Date(row.saved.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: the range was {eur(row.saved.low)} – {eur(row.saved.high)}.
         </p>
@@ -111,8 +115,17 @@ export function DealerDetail() {
               {v.flag === 'below' && <Tag kind="green">{Math.abs(v.diffPct!)}% below market</Tag>}
               {v.flag === 'above' && <Tag kind="red">+{v.diffPct}% above market</Tag>}
               {v.flag === 'fair' && <Tag kind="grey">Fair price</Tag>}
-              <Confidence level={e.confidence} text={`${e.confidence[0].toUpperCase()}${e.confidence.slice(1)} confidence`} />
+              {transparent && <Confidence level={e.confidence} text={`${e.confidence[0].toUpperCase()}${e.confidence.slice(1)} confidence`} />}
             </div>
+            {!transparent && (
+              <>
+                <p className="muted-lg">
+                  {asking !== null && `Asking ${eur(asking)} · `}fair price {eur(e.mid)}
+                </p>
+                <ReportLink label="Report a wrong value" />
+              </>
+            )}
+            {transparent && (<>
             <RangeBar axisMin={axisMin} axisMax={axisMax} asking={asking ?? undefined} low={e.low} mid={e.mid} high={e.high} />
             <div className="why-row">
               <span>
@@ -148,6 +161,7 @@ export function DealerDetail() {
                 <p className="muted">Collected in autumn 2026. These ads may no longer be online.</p>
               </div>
             )}
+            </>)}
           </section>
 
           <section className="card">
@@ -203,7 +217,7 @@ export function DealerDetail() {
             </div>
             <p className="muted">
               Based on the asking price.
-              {v.unusuallyCheap && ' The ad is far below even the low end of the fair range: check the car, its history and the seller carefully.'}
+              {v.unusuallyCheap && ` The ad is far below ${transparent ? 'even the low end of the fair range' : 'our price'}: check the car, its history and the seller carefully.`}
             </p>
           </section>
         </aside>

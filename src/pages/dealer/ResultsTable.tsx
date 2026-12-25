@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { Link, useNavigate } from 'react-router'
 import { capitalize, eur, sek } from '../../ui/format'
 import { Confidence, Tag } from '../../ui/parts'
@@ -17,6 +18,7 @@ const NO_ESTIMATE_TEXT: Record<string, string> = {
 export function ResultsTable({ rows }: { rows: DealerRow[] }) {
   const navigate = useNavigate()
   const { assumptions } = useCheck()
+  const transparent = isTransparent()
   const { settings, setResale } = useDealer()
   const views = sortByMargin(rows.map((row) => ({ row, view: viewRow(row, assumptions, settings) })))
   const bestId = views.find((v) => v.view.margin !== null)?.row.id
@@ -30,12 +32,12 @@ export function ResultsTable({ rows }: { rows: DealerRow[] }) {
             <th>Car</th>
             <th>Country</th>
             <th className="num">Asking</th>
-            <th>Fair range</th>
+            <th>{transparent ? 'Fair range' : 'Price'}</th>
             <th>Verdict</th>
             <th className="num">Total (kr)</th>
             <th>Resale (kr)</th>
             <th className="num sorted">Margin (kr) ↓</th>
-            <th>Confidence</th>
+            {transparent && <th>Confidence</th>}
             <th><span className="sr-only" style={{ position: 'absolute', left: -9999 }}>Open</span></th>
           </tr>
         </thead>
@@ -49,7 +51,7 @@ export function ResultsTable({ rows }: { rows: DealerRow[] }) {
             >
               <td>
                 <span className="car-name">
-                  {row.reading && <span className="spinner" role="status" aria-label="Reading this ad" />}
+                  {row.reading && <span className="spinner" role="status" aria-label={transparent ? 'Reading this ad' : 'Loading'} />}
                   {v.state === 'loading' ? `Ad ${rows.findIndex((r) => r.id === row.id) + 1}` : v.name}
                 </span>
                 <span className="car-detail">{v.detail}</span>
@@ -62,10 +64,10 @@ export function ResultsTable({ rows }: { rows: DealerRow[] }) {
               <td>{v.country}</td>
               <td className="num">{v.asking !== null ? eur(v.asking) : '–'}</td>
               <td>
-                {v.state === 'loading' && (row.reading ? 'Reading…' : 'Waiting…')}
+                {v.state === 'loading' && (!transparent ? 'Loading…' : row.reading ? 'Reading…' : 'Waiting…')}
                 {v.state === 'incomplete' && <Link to={`/dealer/edit?row=${row.id}`} onClick={(e) => e.stopPropagation()}>Add details</Link>}
                 {v.state === 'no_estimate' && NO_ESTIMATE_TEXT[v.reason ?? 'service_error']}
-                {v.estimate && `${eur(v.estimate.low)} – ${eur(v.estimate.high)}`}
+                {v.estimate && (transparent ? `${eur(v.estimate.low)} – ${eur(v.estimate.high)}` : eur(v.estimate.mid))}
               </td>
               <td>
                 {v.flag === 'below' && <Tag kind="green">{`${v.diffPct}% below`.replace('-', '−')}</Tag>}
@@ -88,7 +90,7 @@ export function ResultsTable({ rows }: { rows: DealerRow[] }) {
               <td className={`num ${v.margin !== null && v.margin >= 0 ? 'good' : 'bad'}`} style={{ fontWeight: 700 }}>
                 {v.margin !== null ? `${v.margin >= 0 ? '+' : '−'}${sek(Math.abs(v.margin))}` : v.resaleLooksWrong ? 'check price' : '–'}
               </td>
-              <td>{v.estimate ? <Confidence level={v.estimate.confidence} /> : '–'}</td>
+              {transparent && <td>{v.estimate ? <Confidence level={v.estimate.confidence} /> : '–'}</td>}
               <td>
                 <Link to={`/dealer/detail?row=${row.id}`} className="open-row" aria-label={`Open ${v.name}`} onClick={(e) => e.stopPropagation()}>›</Link>
               </td>

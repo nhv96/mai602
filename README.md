@@ -166,6 +166,11 @@ does not know (the service itself answers every car).
 make api-types
 ```
 
+## A/B test (transparency)
+
+Open the app with `?s=1` for version A (normal, also the default) or `?s=2` for version B (less transparent).
+The choice lasts for that browser tab. See [docs/ab-test-decisions.md](docs/ab-test-decisions.md).
+
 ## Trying error screens
 
 With the mock, add `?demoError=1` to the address to make the price service fail, and `?demoError=0` to stop.

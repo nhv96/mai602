@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { CarForm } from '../../ui/CarForm'
@@ -23,7 +24,7 @@ export function DealerEdit() {
   return (
     <div className="page container container-narrow">
       <h1>{position > 0 ? `Edit the details of row ${position}` : 'Edit the details'}</h1>
-      <p className="lead-left">Every field can be changed. Fields marked * are needed for an estimate; the others make the price range narrower.</p>
+      <p className="lead-left">Every field can be changed. Fields marked * are needed for an estimate{isTransparent() && '; the others make the price range narrower'}.</p>
       <CarForm draft={draft} setDraft={setDraft} notes={row.notes} />
       <div className="footer-bar">
         <BackLink to={`/dealer/detail?row=${id}`} />

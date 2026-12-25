@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { useModel } from '../../model/ModelProvider'
@@ -13,6 +14,7 @@ import { dealerCost } from './dealerCalc'
 import { useDealer } from './DealerProvider'
 
 export function DealerCountries() {
+  const transparent = isTransparent()
   const [params] = useSearchParams()
   const model = useModel()
   const { find, settings, rows: allRows } = useDealer()
@@ -79,11 +81,11 @@ export function DealerCountries() {
             <thead>
               <tr>
                 <th>Country</th>
-                <th className="num">Fair price (mid)</th>
-                <th>8-in-10 range</th>
+                <th className="num">{transparent ? 'Fair price (mid)' : 'Price'}</th>
+                {transparent && <th>8-in-10 range</th>}
                 <th className="num sorted">Total in Sweden ↑</th>
                 <th className="num">vs. cheapest</th>
-                <th>Confidence</th>
+                {transparent && <th>Confidence</th>}
               </tr>
             </thead>
             <tbody>
@@ -95,12 +97,12 @@ export function DealerCountries() {
                     {p.country === 'CH' && <span className="tags"><Tag kind="orange">+ duty if not EU-made</Tag></span>}
                   </td>
                   <td className="num">{eur(p.mid)}</td>
-                  <td>{eur(p.low)} – {eur(p.high)}</td>
+                  {transparent && <td>{eur(p.low)} – {eur(p.high)}</td>}
                   <td className="num"><strong>{sek(total)}</strong></td>
                   <td className={`num${i === 0 ? ' good' : ''}`} style={i === 0 ? { fontWeight: 700 } : undefined}>
                     {i === 0 ? 'cheapest' : `+${sek(total - min)}`}
                   </td>
-                  <td><Confidence level={p.confidence} text={capitalize(p.confidence)} /></td>
+                  {transparent && <td><Confidence level={p.confidence} text={capitalize(p.confidence)} /></td>}
                 </tr>
               ))}
             </tbody>
@@ -109,8 +111,8 @@ export function DealerCountries() {
       )}
       <p className="note-line">
         Switzerland: duty {assumptions.dutyPct}% (unverified) is included; import VAT is treated as deductible for a VAT-registered
-        company. Cars made in the EU can be duty-free with a proof of origin. Confidence: High = many similar ads and a narrow range;
-        Medium = fewer ads or a wider range; Low = rough guide only.
+        company. Cars made in the EU can be duty-free with a proof of origin.
+        {transparent && ' Confidence: High = many similar ads and a narrow range; Medium = fewer ads or a wider range; Low = rough guide only.'}
       </p>
 
       <div className="footer-bar">

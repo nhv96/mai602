@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useModel } from '../../model/ModelProvider'
@@ -24,6 +25,7 @@ const text = (v: unknown) => (v === undefined || v === null ? '' : String(v))
 
 // Sends the pasted text to the model service, then opens the details page with what it found.
 export function BuyerReading() {
+  const transparent = isTransparent()
   const navigate = useNavigate()
   const model = useModel()
   const { adText, setDraft, setNotes } = useCheck()
@@ -67,44 +69,42 @@ export function BuyerReading() {
   }, [adText, attempt, model, navigate, setDraft, setNotes])
 
   return (
-    <div className="page container">
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
-        <Stepper current={1} />
-        <section className="card reading-card" style={{ margin: 0, maxWidth: 440 }} aria-live="polite">
-          {failed ? (
-            <>
-              <h2>We could not read the ad</h2>
-              <p className="muted-lg">The price service did not answer. You can try again or enter the details yourself.</p>
-              <p style={{ marginTop: '1rem', display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
-                  Try again
-                </button>
-                <Link to="/buyer/details?manual=1" className="btn">
-                  Enter details manually
-                </Link>
-              </p>
-            </>
-          ) : (
-            <>
-              <h2>Reading the ad…</h2>
-              <p className="muted-lg">Our AI model is picking out the details. This usually takes a few seconds.</p>
-              {/* We cannot know how far the model is, so the bar just keeps moving. */}
-              <div className="progress progress-moving" role="progressbar" aria-label="Reading the ad">
-                <div />
-              </div>
-              <p className="muted" aria-hidden="true">{seconds} s</p>
-              {seconds >= SLOW_AFTER_SECONDS && (
-                <p className="muted">Still working. A slow model can take a minute or more.</p>
-              )}
-              <p style={{ marginTop: '1rem' }}>
-                <Link to="/buyer/paste" className="link-btn small">
-                  Cancel – back to the ad text
-                </Link>
-              </p>
-            </>
-          )}
-        </section>
-      </div>
+    <div className="page container container-narrow">
+      <Stepper current={1} />
+      <section className="card reading-card" style={{ margin: 0, maxWidth: 440 }} aria-live="polite">
+        {failed ? (
+          <>
+            <h2>We could not read the ad</h2>
+            <p className="muted-lg">The price service did not answer. You can try again or enter the details yourself.</p>
+            <p style={{ marginTop: '1rem', display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </button>
+              <Link to="/buyer/details?manual=1" className="btn">
+                Enter details manually
+              </Link>
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>{transparent ? 'Reading the ad…' : 'Loading…'}</h2>
+            {transparent && <p className="muted-lg">Our AI model is picking out the details. This usually takes a few seconds.</p>}
+            {/* We cannot know how far the model is, so the bar just keeps moving. */}
+            <div className="progress progress-moving" role="progressbar" aria-label={transparent ? 'Reading the ad' : 'Loading'}>
+              <div />
+            </div>
+            <p className="muted" aria-hidden="true">{seconds} s</p>
+            {seconds >= SLOW_AFTER_SECONDS && (
+              <p className="muted">Still working. A slow model can take a minute or more.</p>
+            )}
+            <p style={{ marginTop: '1rem' }}>
+              <Link to="/buyer/paste" className="link-btn small">
+                Cancel – back to the ad text
+              </Link>
+            </p>
+          </>
+        )}
+      </section>
     </div>
   )
 }

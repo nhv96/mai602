@@ -1,3 +1,4 @@
+import { isTransparent } from '../variant'
 import { useState, type ReactNode } from 'react'
 import { useOptions } from '../model/ModelProvider'
 import { needsFirstRegistration } from '../domain/newVehicle'
@@ -35,6 +36,7 @@ export function CarForm({
   notes: AdNotes
   manual?: boolean
 }) {
+  const transparent = isTransparent()
   const options = useOptions()
   const [confirmed, setConfirmed] = useState<Set<Key>>(new Set())
   const request = toRequest(draft)
@@ -86,7 +88,7 @@ export function CarForm({
               </>
             )}
           </Field>
-          <Field label="First registration (year)" required warn={warn('reg_year')} note={hint('reg_year', 'Our data covers 2016–2026')}>
+          <Field label="First registration (year)" required warn={warn('reg_year')} note={hint('reg_year', transparent ? 'Our data covers 2016–2026' : '')}>
             {(id) => <input id={id} className="input" inputMode="numeric" value={draft.reg_year} onChange={(e) => set('reg_year')(e.target.value)} />}
           </Field>
           <Field label="Mileage" required unit="km" warn={warn('mileage_km')} note={hint('mileage_km', '')}>
@@ -125,7 +127,7 @@ export function CarForm({
           )}
         </div>
         <hr className="form-divider" />
-        <h2 className="form-section">Optional – makes the range narrower</h2>
+        <h2 className="form-section">{transparent ? 'Optional – makes the range narrower' : 'Optional'}</h2>
         <div className="form-grid form-grid-4">
           <Field label="Power" unit="hp" warn={warn('power_hp')} note={hint('power_hp', '')}>
             {(id) => <input id={id} className="input" inputMode="numeric" value={draft.power_hp} onChange={(e) => set('power_hp')(e.target.value)} />}

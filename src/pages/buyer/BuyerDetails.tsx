@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useModel } from '../../model/ModelProvider'
@@ -6,6 +7,7 @@ import { BackLink, Stepper } from '../../ui/parts'
 import { toAnswer, toRequest, useCheck } from './CheckProvider'
 
 export function BuyerDetails() {
+  const transparent = isTransparent()
   const [params] = useSearchParams()
   const manual = params.get('manual') === '1'
   const navigate = useNavigate()
@@ -31,7 +33,7 @@ export function BuyerDetails() {
     <div className="page container container-narrow">
       <Stepper current={2} />
       <h1>{manual ? 'Enter the car details' : 'Check what we read from the ad'}</h1>
-      <p className="lead-left">Every field can be changed. Fields marked * are needed for an estimate; the others make the price range narrower.</p>
+      <p className="lead-left">Every field can be changed. Fields marked * are needed for an estimate{transparent && '; the others make the price range narrower'}.</p>
 
       <CarForm draft={draft} setDraft={setDraft} notes={notes} manual={manual} />
 

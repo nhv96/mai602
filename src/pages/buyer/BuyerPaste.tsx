@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { NotYet } from '../../ui/Toast'
@@ -7,6 +8,7 @@ import { isLink } from './listing'
 
 
 export function BuyerPaste() {
+  const transparent = isTransparent()
   const navigate = useNavigate()
   const { adText: text, setAdText: setText, reset } = useCheck()
   const [tried, setTried] = useState(false)
@@ -64,7 +66,7 @@ export function BuyerPaste() {
       <Stepper current={1} />
       <h1>Paste the ad information</h1>
       <p className="lead-left">
-        Open the ad, select all its text (Ctrl+A), copy it (Ctrl+C) and paste it below (Ctrl+V). We read only what you paste.
+        Open the ad, select all its text (Ctrl+A), copy it (Ctrl+C) and paste it below (Ctrl+V).{transparent && ' We read only what you paste.'}
       </p>
 
       <div className="grid-main">
@@ -77,7 +79,9 @@ export function BuyerPaste() {
           </div>
         </section>
 
+        {/* The column stays in version B, so the layout is the same. */}
         <aside className="stack">
+          {transparent && (<>
           <section className="card card-small">
             <h3>How it works</h3>
             <ol className="plain-list">
@@ -90,6 +94,7 @@ export function BuyerPaste() {
             <h3>What happens to your ad text</h3>
             <p>Our own AI model reads it on our server. It is deleted as soon as the estimate is done and never shared.</p>
           </section>
+          </>)}
         </aside>
       </div>
 

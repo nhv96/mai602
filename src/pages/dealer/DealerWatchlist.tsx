@@ -1,3 +1,4 @@
+import { isTransparent } from '../../variant'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { NotYet } from '../../ui/Toast'
@@ -7,6 +8,7 @@ import { useDealer } from './DealerProvider'
 import { ResultsTable } from './ResultsTable'
 
 export function DealerWatchlist() {
+  const transparent = isTransparent()
   const { watch, refreshWatch } = useDealer()
 
   // Ask for today's prices when the page opens.
@@ -25,7 +27,7 @@ export function DealerWatchlist() {
           <p className="muted-lg">
             {watch.length === 0
               ? 'Cars you add with "Add to watchlist" on the ad detail page are kept here, in this browser.'
-              : `Prices are asked again each time you open this page.${withRange?.saved ? ` The first car's range was ${eur(withRange.saved.low)} – ${eur(withRange.saved.high)} when saved.` : ''}`}
+              : `Prices are asked again each time you open this page.${transparent && withRange?.saved ? ` The first car's range was ${eur(withRange.saved.low)} – ${eur(withRange.saved.high)} when saved.` : ''}`}
           </p>
         </div>
         <div className="title-actions">
@@ -37,8 +39,8 @@ export function DealerWatchlist() {
       <SettingsChips />
       <ResultsTable rows={watch} />
       <p className="note-line">
-        Margin = resale price − total cost in Sweden − own costs. Click a row for details. Confidence: High = many similar ads and a
-        narrow range; Medium = fewer ads or a wider range; Low = rough guide only.
+        Margin = resale price − total cost in Sweden − own costs. Click a row for details.
+        {transparent && ' Confidence: High = many similar ads and a narrow range; Medium = fewer ads or a wider range; Low = rough guide only.'}
       </p>
     </div>
   )
